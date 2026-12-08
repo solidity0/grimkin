@@ -28,8 +28,8 @@
     .gk-step{position:absolute;width:6px;height:4px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent);transform:translate(-50%,-50%);animation:stepfade .9s forwards;pointer-events:none}
     @keyframes stepfade{from{opacity:.85}to{opacity:0}}
     .gk-dark{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle ${Math.round(R * 1.15)}px at var(--x) var(--y),transparent 0,transparent 62%,#000 100%)}
-    /* the beam itself: a warm hot spot that brightens whatever it lands on */
-    .gk-glow{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle ${Math.round(R * 1.15)}px at var(--x) var(--y),#fff6d8aa 0,#ffe9a855 45%,#0000 75%)}
+    /* the beam itself: a bright white hot spot that brightens whatever it lands on */
+    .gk-glow{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle ${Math.round(R * 1.15)}px at var(--x) var(--y),#ffffffcc 0,#f4f8ff66 45%,#0000 75%)}
     /* dying battery: the light cuts out in stutters, more often as it gets closer to empty */
     .gk-off{position:absolute;inset:0;pointer-events:none;background:#000;opacity:0}
     .gk-off.low{animation:cut 1.6s steps(1) infinite}
