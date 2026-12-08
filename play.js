@@ -1,4 +1,4 @@
-/* GRIMKIN: hunt after dark. Four GRIMKIN creep around the block. Your flashlight is small and its battery
+/* GRIMKIN: hunt after dark. Four GRIMKIN creep around the block and sense your light coming. Your flashlight is small and its battery
    is draining. Hold the light on one to catch it, but they dodge out of the beam, so you have to follow.
    Glowing eyes in the dark are sometimes just rats: lighting one up costs battery.
    Catch all four before the battery dies. */
@@ -21,6 +21,8 @@
     .gk-kin.got{border-radius:14px;outline:3px solid var(--accent);box-shadow:0 0 30px var(--accent)}
     .gk-rat{position:absolute;width:26px;height:10px;pointer-events:none;display:flex;justify-content:space-between}
     .gk-rat i{width:7px;height:7px;border-radius:50%;background:#ff3030;box-shadow:0 0 8px #ff3030}
+    .gk-step{position:absolute;width:6px;height:4px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent);transform:translate(-50%,-50%);animation:stepfade .9s forwards;pointer-events:none}
+    @keyframes stepfade{from{opacity:.85}to{opacity:0}}
     .gk-dark{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle ${R}px at var(--x) var(--y),transparent 0,transparent 50%,#000 100%)}
     .gk-dark.low{animation:flick .25s steps(2) infinite}
     @keyframes flick{50%{opacity:.93}}
@@ -80,9 +82,24 @@
           k.vx = (ax / d) * 0.15 - (ay / d) * 0.08 * k.side; k.vy = (ay / d) * 0.15 + (ax / d) * 0.08 * k.side;
           k.hold += dt;
           if (k.hold >= HOLD) { catchIt(k); continue; }
+        } else if (pt && Math.hypot(pt.x - cx, pt.y - cy) < R * 1.9) {
+          // it senses the light coming: sneaks away from it, faster the closer the beam gets, before it's even spotted
+          k.hold = Math.max(0, k.hold - dt * 0.3);
+          const ax = cx - pt.x, ay = cy - pt.y, d = Math.hypot(ax, ay) || 1, near = 1 - d / (R * 1.9);
+          if (!k.jink || t > k.jink) { k.side = Math.random() < 0.5 ? -1 : 1; k.jink = t + 400 + Math.random() * 500; }
+          const sp = 0.035 + 0.08 * near;
+          k.vx = (ax / d) * sp - (ay / d) * sp * 0.5 * k.side; k.vy = (ay / d) * sp + (ax / d) * sp * 0.5 * k.side;
+          k.turn = t + 600; // after the scare it keeps creeping off before wandering again
         } else {
           k.hold = Math.max(0, k.hold - dt * 0.3);
-          if (t > k.turn) { const a = Math.random() * 6.28; k.vx = Math.cos(a) * 0.06; k.vy = Math.sin(a) * 0.06; k.turn = t + 1200 + Math.random() * 2000; }
+          // left alone it creeps about, sometimes freezing in the dark
+          if (t > k.turn) { const a = Math.random() * 6.28, sp = Math.random() < 0.3 ? 0 : 0.06; k.vx = Math.cos(a) * sp; k.vy = Math.sin(a) * sp; k.turn = t + 1200 + Math.random() * 2000; }
+        }
+        const fast = Math.hypot(k.vx, k.vy) > 0.07;
+        if (fast && t > (k.step || 0)) { // running leaves faint glowing footprints you can follow in the dark
+          k.step = t + 140;
+          const f = el('i', 'gk-step'); f.style.left = cx + 'px'; f.style.top = (cy + size * 0.35) + 'px'; eyes.appendChild(f);
+          setTimeout(() => f.remove(), 900);
         }
         k.x += k.vx * dt; k.y += k.vy * dt;
         if (k.x < 4 || k.x > W() - size - 4) { k.vx *= -1; k.x = Math.max(4, Math.min(W() - size - 4, k.x)); }

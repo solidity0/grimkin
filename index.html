@@ -22,13 +22,13 @@
 <main id="top">
   <section class="hero">
     <div class="hero-copy">
-    <p class="eyebrow">Whitelist is open</p>
+    <p class="eyebrow">Out after dark</p>
     <h1><span class="c-name">GRIMKIN</span></h1>
     <p class="tagline">Undead chibi guys haunting the block after dark. Hunt them down, then apply for the whitelist.</p>
     <ol class="steps">
       <li><span>1</span>Hunt them after dark</li>
-      <li><span>2</span>Get your piece</li>
-      <li><span>3</span>Apply for whitelist</li>
+      <li><span>2</span>Pick your GRIMKIN</li>
+      <li><span>3</span>Join the crew</li>
     </ol>
     <a class="btn primary" href="#play">Grab a flashlight</a>
     </div>
@@ -37,12 +37,12 @@
 
   <section id="play" class="panel">
     <h2>Hunt after dark</h2>
-    <p class="hint" id="play-hint">Four GRIMKIN creep around the block. Hold your light on each one until its ring fills, but they run from the beam. Red eyes are rats. Do not let the battery die.</p>
+    <p class="hint" id="play-hint">Four GRIMKIN creep around the block. They sense your light and sneak off before you spot them, then bolt when the beam hits. Follow their glowing footprints, corner them and hold the light on each until its ring fills. Red eyes are rats. Do not let the battery die.</p>
     <div id="stage" class="stage"></div>
   </section>
 
   <section id="pass" class="panel" hidden>
-    <h2>Your piece</h2>
+    <h2>Your GRIMKIN</h2>
     <div class="pass">
       <div class="pass-art"><img id="pass-img" alt="Your piece"></div>
       <div class="pass-info">
@@ -58,8 +58,8 @@
   </section>
 
   <section id="apply" class="panel locked">
-    <h2>Apply for whitelist</h2>
-    <p class="hint" id="apply-lock">Play above first. Your piece goes in with your application.</p>
+    <h2>Join the crew</h2>
+    <p class="hint" id="apply-lock">Hunt them down first. Your GRIMKIN vouches for you.</p>
     <form id="apply-form" novalidate>
       <label>Wallet address
         <input name="wallet" id="f-wallet" autocomplete="off" spellcheck="false" placeholder="Paste your wallet address" required>
@@ -78,19 +78,19 @@
         <small class="err" data-for="answer"></small>
       </label>
       <label class="hp" aria-hidden="true">Leave empty <input name="website" tabindex="-1" autocomplete="off"></label>
-      <button class="btn primary" type="submit" id="submit">Submit application</button>
+      <button class="btn primary" type="submit" id="submit">Join the crew</button>
       <p class="status" id="status" role="status"></p>
     </form>
   </section>
 
   <section id="done" class="panel" hidden>
-    <h2>You're in the queue</h2>
-    <p>Your application for <span class="c-name">GRIMKIN</span> was received. Results go out on X and Discord.</p>
+    <h2>You're in line</h2>
+    <p>The crew got your name. They will let you know on X and Discord.</p>
     <a class="btn primary" id="share-x" target="_blank" rel="noopener">Share on X</a>
   </section>
 </main>
 
-<footer class="foot"><span class="c-name">GRIMKIN</span> · whitelist</footer>
+<footer class="foot">see you on the block</footer>
 
 <div class="toast" id="toast" role="status"></div>
 <script src="config.js"></script>
