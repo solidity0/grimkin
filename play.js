@@ -5,10 +5,12 @@
 (function () {
   const G = window.ChibiGen, { stage, el, svgUrl, done, rnd, toast } = WL;
   const seed = rnd() % 1000000;
-  const COUNT = 7, R = 66, BATTERY = 55000, RATS = 6;
+  const COUNT = 7, R = 66, BATTERY = 70000, RATS = 6;
+  // 3 batteries per hunt: when one dies you wait 10 s for the next and keep your catches; the third dead battery starts the hunt over
+  const BATTERIES = 3, SWAP = 10000;
   // difficulty climbs with every catch (0 at the start, 1 on the last one)
   const lvl = () => found / (COUNT - 1), HOLD = () => 900 + 800 * lvl(), SPD = () => 1.05 + 1.1 * lvl(), SENSE = () => R * (2 + 1 * lvl());
-  let next = 1 + (rnd() % 5000), kins = [], rats = [], found = 0, pt = null, playing = false, battery = BATTERY, last = 0;
+  let next = 1 + (rnd() % 5000), kins = [], rats = [], found = 0, pt = null, playing = false, battery = BATTERY, last = 0, cell = 1;
 
   document.head.appendChild(el('style', null, `
     .gk{position:absolute;inset:0;cursor:none;touch-action:none;overflow:hidden;background:linear-gradient(#0b0f12,#141a14 70%,#0c0d0c);--x:-200px;--y:-200px}
@@ -25,9 +27,14 @@
     .gk-rat i{width:7px;height:7px;border-radius:50%;background:#ff3030;box-shadow:0 0 8px #ff3030}
     .gk-step{position:absolute;width:6px;height:4px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent);transform:translate(-50%,-50%);animation:stepfade .9s forwards;pointer-events:none}
     @keyframes stepfade{from{opacity:.85}to{opacity:0}}
-    .gk-dark{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle ${R}px at var(--x) var(--y),transparent 0,transparent 50%,#000 100%)}
-    .gk-dark.low{animation:flick .25s steps(2) infinite}
-    @keyframes flick{50%{opacity:.93}}
+    .gk-dark{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle ${Math.round(R * 1.15)}px at var(--x) var(--y),transparent 0,transparent 62%,#000 100%)}
+    /* the beam itself: a warm hot spot that brightens whatever it lands on */
+    .gk-glow{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle ${Math.round(R * 1.15)}px at var(--x) var(--y),#fff6d8aa 0,#ffe9a855 45%,#0000 75%)}
+    /* dying battery: the light cuts out in stutters, more often as it gets closer to empty */
+    .gk-off{position:absolute;inset:0;pointer-events:none;background:#000;opacity:0}
+    .gk-off.low{animation:cut 1.6s steps(1) infinite}
+    .gk-off.crit{animation:cut .7s steps(1) infinite}
+    @keyframes cut{0%{opacity:0}8%{opacity:1}12%{opacity:0}18%{opacity:1}22%{opacity:0}100%{opacity:0}}
     .gk-eyes{position:absolute;inset:0;pointer-events:none}
     .gk-hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;font:700 13px/1 ui-monospace,Menlo,monospace;color:#cfc8bd;pointer-events:none;z-index:4}
     .gk-bat{width:90px;height:12px;border:2px solid #cfc8bd;border-radius:3px;padding:1px;position:relative}
@@ -42,11 +49,11 @@
 
   stage.style.height = 'min(62vh,540px)';
   const scene = el('div', 'gk');
-  scene.innerHTML = '<div class="gk-city"></div><div class="gk-layer"></div><div class="gk-dark"></div><div class="gk-eyes"></div>' +
-    '<div class="gk-hud"><span class="gk-count"></span><span class="gk-bat"><b></b></span></div>';
+  scene.innerHTML = '<div class="gk-city"></div><div class="gk-layer"></div><div class="gk-dark"></div><div class="gk-glow"></div><div class="gk-eyes"></div><div class="gk-off"></div>' +
+    '<div class="gk-hud"><span class="gk-count"></span><span class="gk-cells"></span><span class="gk-bat"><b></b></span></div>';
   stage.appendChild(scene);
   const layer = scene.querySelector('.gk-layer'), dark = scene.querySelector('.gk-dark'), eyes = scene.querySelector('.gk-eyes'),
-    count = scene.querySelector('.gk-count'), bat = scene.querySelector('.gk-bat'), batFill = bat.querySelector('b');
+    off = scene.querySelector('.gk-off'), count = scene.querySelector('.gk-count'), cells = scene.querySelector('.gk-cells'), bat = scene.querySelector('.gk-bat'), batFill = bat.querySelector('b');
 
   function light(e) {
     const r = scene.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
@@ -63,8 +70,9 @@
 
   function hud() {
     count.textContent = 'Caught ' + found + ' / ' + COUNT;
+    cells.textContent = 'Battery ' + cell + ' / ' + BATTERIES;
     const pct = Math.max(0, battery / BATTERY);
-    batFill.style.width = pct * 100 + '%'; bat.classList.toggle('low', pct < 0.25); dark.classList.toggle('low', pct < 0.15);
+    batFill.style.width = pct * 100 + '%'; bat.classList.toggle('low', pct < 0.25); off.classList.toggle('low', pct < 0.2 && pct >= 0.08); off.classList.toggle('crit', pct > 0 && pct < 0.08);
   }
 
   function frame(t) {
@@ -133,9 +141,24 @@
   function end(html) { scene.querySelectorAll('.gk-end').forEach((n) => n.remove()); const b = el('div', 'gk-end', html); scene.appendChild(b); return b; }
 
   function lose() {
-    playing = false;
-    const b = end('<p class="big">Battery dead</p><p class="muted">Caught ' + found + ' of ' + COUNT + '. Keep the beam on them as they run, and stay off the red eyes.</p><button class="btn primary" type="button">New batteries</button>');
-    b.querySelector('button').onclick = start;
+    playing = false; pt = null; scene.style.setProperty('--x', '-200px');
+    const last = cell >= BATTERIES;
+    const b = end('<p class="big">Battery dead</p><p class="muted"></p><p class="big gk-wait"></p>');
+    b.querySelector('.muted').textContent = last
+      ? 'That was your last battery. Caught ' + found + ' of ' + COUNT + '. The hunt starts over.'
+      : 'Caught ' + found + ' of ' + COUNT + ' so far. Swapping in battery ' + (cell + 1) + ' of ' + BATTERIES + '. Your catches stay caught.';
+    const until = performance.now() + SWAP, wait = b.querySelector('.gk-wait');
+    const tick = setInterval(() => {
+      const s = Math.max(0, Math.ceil((until - performance.now()) / 1000));
+      wait.textContent = s + 's';
+      if (s > 0) return;
+      clearInterval(tick);
+      if (last) { start(); return; }
+      cell++; battery = BATTERY; hud();
+      wait.remove(); b.querySelector('.muted').textContent = 'Battery ' + cell + ' of ' + BATTERIES + ' is in. ' + (COUNT - found) + ' still out there.';
+      const go = el('button', 'btn primary', 'Switch it on'); go.type = 'button'; b.appendChild(go);
+      go.onclick = () => { b.remove(); playing = true; };
+    }, 200);
   }
 
   function win() {
@@ -155,7 +178,7 @@
 
   function start() {
     scene.querySelectorAll('.gk-end, .gk-kin').forEach((n) => n.remove());
-    eyes.innerHTML = ''; kins = []; rats = []; found = 0; battery = BATTERY; pt = null;
+    eyes.innerHTML = ''; kins = []; rats = []; found = 0; battery = BATTERY; pt = null; cell = 1;
     for (let i = 0; i < COUNT; i++) {
       const index = next++, p = G.generatePiece(index, seed, 'any', { animate: true });
       const k = el('div', 'gk-kin'); const img = el('img'); img.alt = ''; img.src = svgUrl(p.svg); k.appendChild(img);
@@ -169,7 +192,7 @@
       eyes.appendChild(r); rats.push({ el: r, x: s.x, y: s.y });
     }
     hud();
-    const b = end('<p class="big">Hunt after dark</p><p class="muted">Catch all ' + COUNT + '. Hold your light on each GRIMKIN until its ring fills. They run from the beam, and every catch makes the rest faster and jumpier.<br>Red eyes are rats and cost battery.</p><button class="btn primary" type="button">Switch on the flashlight</button>');
+    const b = end('<p class="big">Hunt after dark</p><p class="muted">Catch all ' + COUNT + '. Hold your light on each GRIMKIN until its ring fills. They run from the beam, and every catch makes the rest faster and jumpier.<br>Red eyes are rats and cost battery. You have ' + BATTERIES + ' batteries; each swap takes 10 seconds.</p><button class="btn primary" type="button">Switch on the flashlight</button>');
     b.querySelector('button').onclick = () => { b.remove(); playing = true; };
   }
   WL.onReplay = start;
