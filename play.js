@@ -10,7 +10,9 @@
   const BATTERIES = 3, SWAP = 10000;
   // difficulty climbs with every catch (0 at the start, 1 on the last one)
   const lvl = () => found / (COUNT - 1), HOLD = () => 900 + 800 * lvl(), SPD = () => 1.05 + 1.1 * lvl(), SENSE = () => R * (2 + 1 * lvl());
-  let next = 1 + (rnd() % 5000), kins = [], rats = [], found = 0, pt = null, playing = false, battery = BATTERY, last = 0, cell = 1;
+  let next = 1 + (rnd() % 5000), kins = [], rats = [], found = 0, pt = null, playing = false, battery = BATTERY, last = 0, cell = 1, boost = null, boosts = 0;
+  // on the last battery, spare cells turn up in the dark: one at 50% charge and one at 20%. Shine on one to grab +25%
+  const BOOST_AT = [0.5, 0.2], BOOST = 0.25;
 
   document.head.appendChild(el('style', null, `
     .gk{position:absolute;inset:0;cursor:none;touch-action:none;overflow:hidden;background:linear-gradient(#0b0f12,#141a14 70%,#0c0d0c);--x:-200px;--y:-200px}
@@ -25,6 +27,10 @@
     .gk-kin.got{border-radius:14px;outline:3px solid var(--accent);box-shadow:0 0 30px var(--accent)}
     .gk-rat{position:absolute;width:26px;height:10px;pointer-events:none;display:flex;justify-content:space-between}
     .gk-rat i{width:7px;height:7px;border-radius:50%;background:#ff3030;box-shadow:0 0 8px #ff3030}
+    .gk-boost{position:absolute;width:34px;height:18px;margin:-9px 0 0 -17px;border:3px solid #b6ff3b;border-radius:4px;pointer-events:none;box-shadow:0 0 14px #b6ff3b,inset 0 0 8px #b6ff3b88;animation:bpulse 1s ease-in-out infinite}
+    .gk-boost::before{content:'';position:absolute;right:-7px;top:3px;width:4px;height:6px;background:#b6ff3b}
+    .gk-boost::after{content:'+';position:absolute;inset:0;display:grid;place-items:center;color:#b6ff3b;font:900 15px/1 system-ui,sans-serif}
+    @keyframes bpulse{50%{transform:scale(1.18);box-shadow:0 0 26px #b6ff3b,inset 0 0 8px #b6ff3b88}}
     .gk-step{position:absolute;width:6px;height:4px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent);transform:translate(-50%,-50%);animation:stepfade .9s forwards;pointer-events:none}
     @keyframes stepfade{from{opacity:.85}to{opacity:0}}
     .gk-dark{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle ${Math.round(R * 1.15)}px at var(--x) var(--y),transparent 0,transparent 62%,#000 100%)}
@@ -120,6 +126,15 @@
         k.el.style.transform = `translate(${k.x}px,${k.y}px)`;
         k.ring.style.setProperty('--p', Math.min(100, (k.hold / hold) * 100) + '%');
       }
+      if (cell === BATTERIES && !boost && boosts < BOOST_AT.length && battery / BATTERY <= BOOST_AT[boosts]) {
+        const s = spot(40), b = el('i', 'gk-boost'); b.style.left = s.x + 'px'; b.style.top = s.y + 'px'; eyes.appendChild(b);
+        boost = { el: b, x: s.x, y: s.y }; boosts++;
+        toast('Last battery! A spare cell is glowing somewhere. Shine on it.');
+      }
+      if (boost && pt && Math.hypot(pt.x - boost.x, pt.y - boost.y) < R * 0.6) {
+        battery = Math.min(BATTERY, battery + BATTERY * BOOST); boost.el.remove(); boost = null; hud();
+        toast('Battery boost +' + Math.round(BOOST * 100) + '%');
+      }
       for (const r of rats) {
         if (pt && Math.hypot(pt.x - r.x, pt.y - r.y) < R * 0.5) {
           battery -= 2500; toast('Just a rat. Lost battery.');
@@ -178,7 +193,7 @@
 
   function start() {
     scene.querySelectorAll('.gk-end, .gk-kin').forEach((n) => n.remove());
-    eyes.innerHTML = ''; kins = []; rats = []; found = 0; battery = BATTERY; pt = null; cell = 1;
+    eyes.innerHTML = ''; kins = []; rats = []; found = 0; battery = BATTERY; pt = null; cell = 1; boost = null; boosts = 0;
     for (let i = 0; i < COUNT; i++) {
       const index = next++, p = G.generatePiece(index, seed, 'any', { animate: true });
       const k = el('div', 'gk-kin'); const img = el('img'); img.alt = ''; img.src = svgUrl(p.svg); k.appendChild(img);
