@@ -163,7 +163,7 @@
 
   function win() {
     const left = Math.round((battery / BATTERY) * 100);
-    const b = end('<p class="big"></p><p class="muted">Pick the one that comes home with you.</p><div class="gk-pick"></div>');
+    const b = end('<p class="big"></p><p class="muted">Tap the one that comes home with you. It opens your whitelist application.</p><div class="gk-pick"></div>');
     b.querySelector('.big').textContent = 'All ' + COUNT + ' caught with ' + left + '% battery left';
     const wrap = b.querySelector('.gk-pick');
     kins.forEach((h) => {
