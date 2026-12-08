@@ -1,0 +1,47 @@
+/* GRIMKIN: the block after dark. Purple-black night, flickering neon sign, rolling fog, a moon, a streetlight lineup. */
+@import url('https://fonts.googleapis.com/css2?family=Creepster&family=Fredoka:wght@400;600;700&display=swap');
+:root{--accent:#9dff3a;--accent-2:#c04bff;--bg:#0b0812}
+body{background:#0b0812;color:#e9e3f5;font:17px/1.55 Fredoka,system-ui,sans-serif;
+  background-image:radial-gradient(circle at 82% 8%,#fff8d6 0 34px,#fff8d633 36px,transparent 90px),linear-gradient(#140c22,#0b0812 40%,#07060b)}
+a{color:var(--accent)}
+.top{background:#0b0812cc;border-bottom:1px solid #c04bff33}
+.brand{font:400 28px/1 Creepster,cursive;color:var(--accent);letter-spacing:.06em;text-shadow:0 0 10px #9dff3a99}
+.social a{border-radius:999px;border-color:#c04bff55;color:#e9e3f5;font-family:Fredoka,sans-serif}
+main{max-width:1000px}
+.hero{text-align:center;padding-bottom:0}
+.eyebrow{border-radius:999px;border-color:var(--accent-2);color:#e2b3ff;font-family:Fredoka,sans-serif;box-shadow:0 0 14px #c04bff66}
+h1{font:400 clamp(72px,15vw,170px)/.9 Creepster,cursive;color:#eaffd6;letter-spacing:.04em;
+  text-shadow:0 0 6px #fff,0 0 18px var(--accent),0 0 40px var(--accent),0 0 80px #9dff3a88;animation:flicker 5s infinite}
+@keyframes flicker{0%,18%,22%,25%,53%,57%,100%{opacity:1}20%,24%,55%{opacity:.35;text-shadow:none}}
+.tagline{color:#bdb3d1}
+.steps li{border-radius:999px;background:#ffffff08;border-color:#c04bff44;color:#e9e3f5}
+.steps span{background:var(--accent-2);color:#fff}
+.btn{border-radius:999px;font:700 17px/1 Fredoka,sans-serif;border-color:#c04bff66}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#132200;box-shadow:0 0 20px #9dff3a88}
+.panel{border-radius:28px;background:#140f1fcc;border:1px solid #c04bff33;box-shadow:0 0 40px -10px #c04bff55;backdrop-filter:blur(4px)}
+.panel h2{font:400 clamp(34px,6vw,50px)/1 Creepster,cursive;color:var(--accent);letter-spacing:.05em;text-shadow:0 0 14px #9dff3a77}
+.hint,.muted,.fine{color:#a79cbd}
+.big{font:400 30px/1 Creepster,cursive;color:#eaffd6;letter-spacing:.05em;text-shadow:0 0 10px var(--accent)}
+.stage{border-radius:20px;border:1px solid #c04bff33}
+.gk-hud{font-family:Fredoka,sans-serif!important;font-size:15px!important}
+.pass-art{border-radius:28px;box-shadow:0 0 0 2px var(--accent),0 0 60px #9dff3a55}
+.pass-name{font:400 34px/1 Creepster,cursive;color:var(--accent);letter-spacing:.04em}
+.traits li{border-radius:14px;background:#ffffff07;border-color:#c04bff2a;color:#e9e3f5}
+.traits b{color:#b98ad6}
+label{color:#e9e3f5}
+input,textarea{border-radius:16px;background:#0b0812;border-color:#c04bff44;font-family:Fredoka,sans-serif}
+input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 16px #9dff3a55}
+.toast{border-radius:999px;border-color:var(--accent);background:#140f1f;font-family:Fredoka,sans-serif}
+.foot{font-family:Creepster,cursive;font-size:18px;color:#6d5a86;letter-spacing:.1em}
+/* hero: GRIMKIN lined up on the curb under a streetlight, fog rolling across */
+.hero-art{position:relative;height:clamp(240px,34vw,340px);margin-top:26px;overflow:hidden}
+.hero-art .lamp{position:absolute;left:50%;top:0;width:min(70%,560px);height:100%;transform:translateX(-50%);
+  background:radial-gradient(ellipse 50% 90% at 50% 0%,#fff6b833,transparent 70%)}
+.crew{position:absolute;left:0;right:0;bottom:22px;display:flex;justify-content:center;align-items:flex-end;gap:clamp(4px,2vw,20px)}
+.crew div{width:clamp(80px,17vw,170px);aspect-ratio:1;border-radius:24px;overflow:hidden;box-shadow:0 10px 30px #000a;animation:idle 3s ease-in-out infinite}
+.crew div:nth-child(2){animation-delay:-.7s;transform:translateY(-6px)}.crew div:nth-child(3){animation-delay:-1.4s}.crew div:nth-child(4){animation-delay:-2.1s}
+.crew img{width:100%;height:100%;display:block}
+@keyframes idle{50%{transform:translateY(-8px)}}
+.curb{position:absolute;left:0;right:0;bottom:0;height:22px;background:linear-gradient(#2a2238,#120e1a)}
+.fog{position:absolute;left:-50%;right:-50%;bottom:0;height:60%;background:radial-gradient(ellipse at 30% 80%,#c9bfff22,transparent 60%),radial-gradient(ellipse at 70% 90%,#c9bfff1c,transparent 55%);animation:fog 18s linear infinite;pointer-events:none}
+@keyframes fog{from{transform:translateX(-12%)}to{transform:translateX(12%)}}
