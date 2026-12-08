@@ -1,11 +1,13 @@
-/* GRIMKIN: hunt after dark. Four GRIMKIN creep around the block and sense your light coming. Your flashlight is small and its battery
+/* GRIMKIN: hunt after dark. Seven GRIMKIN creep around the block and sense your light coming. Your flashlight is small and its battery
    is draining. Hold the light on one to catch it, but they dodge out of the beam, so you have to follow.
    Glowing eyes in the dark are sometimes just rats: lighting one up costs battery.
-   Catch all four before the battery dies. */
+   Catch all seven before the battery dies. Every catch spooks the rest: they get faster, sense you sooner and take longer to pin down. */
 (function () {
   const G = window.ChibiGen, { stage, el, svgUrl, done, rnd, toast } = WL;
   const seed = rnd() % 1000000;
-  const COUNT = 4, R = 66, HOLD = 900, BATTERY = 40000, RATS = 5;
+  const COUNT = 7, R = 66, BATTERY = 55000, RATS = 6;
+  // difficulty climbs with every catch (0 at the start, 1 on the last one)
+  const lvl = () => found / (COUNT - 1), HOLD = () => 900 + 800 * lvl(), SPD = () => 1.05 + 1.1 * lvl(), SENSE = () => R * (2 + 1 * lvl());
   let next = 1 + (rnd() % 5000), kins = [], rats = [], found = 0, pt = null, playing = false, battery = BATTERY, last = 0;
 
   document.head.appendChild(el('style', null, `
@@ -69,7 +71,10 @@
     const dt = Math.min(48, t - (last || t)); last = t;
     if (playing) {
       battery -= dt; hud();
-      if (battery <= 0) return lose();
+      if (battery <= 0) lose();
+    }
+    if (playing) { // lose() ends play but the frame loop keeps running, so New batteries starts a live round
+      const hold = HOLD(), spd = SPD(), sense = SENSE();
       for (const k of kins) {
         if (k.got) continue;
         const size = k.el.offsetWidth, cx = k.x + size / 2, cy = k.y + size / 2;
@@ -79,21 +84,21 @@
           const ax = cx - pt.x, ay = cy - pt.y, d = Math.hypot(ax, ay) || 1;
           // it bolts away from the beam and jinks sideways, so you have to keep chasing
           if (!k.jink || t > k.jink) { k.side = Math.random() < 0.5 ? -1 : 1; k.jink = t + 300 + Math.random() * 400; }
-          k.vx = (ax / d) * 0.15 - (ay / d) * 0.08 * k.side; k.vy = (ay / d) * 0.15 + (ax / d) * 0.08 * k.side;
+          k.vx = ((ax / d) * 0.15 - (ay / d) * 0.08 * k.side) * spd; k.vy = ((ay / d) * 0.15 + (ax / d) * 0.08 * k.side) * spd;
           k.hold += dt;
-          if (k.hold >= HOLD) { catchIt(k); continue; }
-        } else if (pt && Math.hypot(pt.x - cx, pt.y - cy) < R * 1.9) {
+          if (k.hold >= hold) { catchIt(k); continue; }
+        } else if (pt && Math.hypot(pt.x - cx, pt.y - cy) < sense) {
           // it senses the light coming: sneaks away from it, faster the closer the beam gets, before it's even spotted
           k.hold = Math.max(0, k.hold - dt * 0.3);
-          const ax = cx - pt.x, ay = cy - pt.y, d = Math.hypot(ax, ay) || 1, near = 1 - d / (R * 1.9);
+          const ax = cx - pt.x, ay = cy - pt.y, d = Math.hypot(ax, ay) || 1, near = 1 - d / sense;
           if (!k.jink || t > k.jink) { k.side = Math.random() < 0.5 ? -1 : 1; k.jink = t + 400 + Math.random() * 500; }
-          const sp = 0.035 + 0.08 * near;
+          const sp = (0.035 + 0.08 * near) * spd;
           k.vx = (ax / d) * sp - (ay / d) * sp * 0.5 * k.side; k.vy = (ay / d) * sp + (ax / d) * sp * 0.5 * k.side;
           k.turn = t + 600; // after the scare it keeps creeping off before wandering again
         } else {
           k.hold = Math.max(0, k.hold - dt * 0.3);
           // left alone it creeps about, sometimes freezing in the dark
-          if (t > k.turn) { const a = Math.random() * 6.28, sp = Math.random() < 0.3 ? 0 : 0.06; k.vx = Math.cos(a) * sp; k.vy = Math.sin(a) * sp; k.turn = t + 1200 + Math.random() * 2000; }
+          if (t > k.turn) { const a = Math.random() * 6.28, sp = Math.random() < 0.3 ? 0 : 0.06 * spd; k.vx = Math.cos(a) * sp; k.vy = Math.sin(a) * sp; k.turn = t + 1200 + Math.random() * 2000; }
         }
         const fast = Math.hypot(k.vx, k.vy) > 0.07;
         if (fast && t > (k.step || 0)) { // running leaves faint glowing footprints you can follow in the dark
@@ -105,7 +110,7 @@
         if (k.x < 4 || k.x > W() - size - 4) { k.vx *= -1; k.x = Math.max(4, Math.min(W() - size - 4, k.x)); }
         if (k.y < 40 || k.y > H() - size - 6) { k.vy *= -1; k.y = Math.max(40, Math.min(H() - size - 6, k.y)); }
         k.el.style.transform = `translate(${k.x}px,${k.y}px)`;
-        k.ring.style.setProperty('--p', Math.min(100, (k.hold / HOLD) * 100) + '%');
+        k.ring.style.setProperty('--p', Math.min(100, (k.hold / hold) * 100) + '%');
       }
       for (const r of rats) {
         if (pt && Math.hypot(pt.x - r.x, pt.y - r.y) < R * 0.5) {
@@ -121,6 +126,7 @@
     k.got = true; found++; k.ring.remove(); k.el.classList.add('got');
     dark.after(k.el); // caught ones stay lit above the dark
     hud();
+    if (found < COUNT && found % 2 === 0) toast('The rest are spooked. They move faster now.');
     if (found === COUNT) { playing = false; setTimeout(win, 600); }
   }
 
@@ -163,7 +169,7 @@
       eyes.appendChild(r); rats.push({ el: r, x: s.x, y: s.y });
     }
     hud();
-    const b = end('<p class="big">Hunt after dark</p><p class="muted">Hold your light on each GRIMKIN until its ring fills. They run from the beam, so chase them.<br>Red eyes are rats and cost battery.</p><button class="btn primary" type="button">Switch on the flashlight</button>');
+    const b = end('<p class="big">Hunt after dark</p><p class="muted">Catch all ' + COUNT + '. Hold your light on each GRIMKIN until its ring fills. They run from the beam, and every catch makes the rest faster and jumpier.<br>Red eyes are rats and cost battery.</p><button class="btn primary" type="button">Switch on the flashlight</button>');
     b.querySelector('button').onclick = () => { b.remove(); playing = true; };
   }
   WL.onReplay = start;
