@@ -138,9 +138,20 @@
 
   // ---- mouse (and touch on non-phone devices) aims straight at the pointer
   function light(e) { const r = scene.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
-  const direct = (e) => !(coarse && e.pointerType !== 'mouse'); // on phones only the trackpad aims
-  scene.addEventListener('pointerdown', (e) => { if (direct(e)) { pt = light(e); showPt(pt); } });
-  scene.addEventListener('pointermove', (e) => { if (direct(e)) { pt = light(e); showPt(pt); } });
+  // anti-bot: only real input moves the light (scripted events are ignored), the light can't teleport, and automated browsers can't play.
+  // localhost is exempt so the game can still be tested while building it
+  const DEV = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const human = (e) => e.isTrusted || DEV;
+  const BOT = !!navigator.webdriver && !DEV;
+  const STEP = 180; // furthest the light moves on one input event, so a jump straight onto a target takes several real moves
+  const towards = (q) => {
+    if (!pt) return q;
+    const dx = q.x - pt.x, dy = q.y - pt.y, d = Math.hypot(dx, dy);
+    return d <= STEP ? q : { x: pt.x + (dx / d) * STEP, y: pt.y + (dy / d) * STEP };
+  };
+  const direct = (e) => human(e) && !(coarse && e.pointerType !== 'mouse'); // on phones only the trackpad aims
+  scene.addEventListener('pointerdown', (e) => { if (direct(e)) { pt = towards(light(e)); showPt(pt); } });
+  scene.addEventListener('pointermove', (e) => { if (direct(e)) { pt = towards(light(e)); showPt(pt); } });
   scene.addEventListener('pointerleave', (e) => { if (direct(e)) { pt = null; showPt(null); } });
   ['pointerup', 'pointercancel'].forEach((ev) => scene.addEventListener(ev, (e) => { if (direct(e) && e.pointerType !== 'mouse') { pt = null; showPt(null); } }));
 
@@ -186,14 +197,14 @@
     const clampPt = (x, y) => ({ x: Math.max(0, Math.min(W(), x)), y: Math.max(0, Math.min(H(), y)) });
     const dotAt = (e) => { const r = pad.getBoundingClientRect(); dot.style.transform = `translate(${e.clientX - r.left}px,${e.clientY - r.top}px)`; };
     pad.addEventListener('pointerdown', (e) => {
-      if (WL.locked) return;
+      if (WL.locked || !human(e)) return;
       e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (err) { /* keep going without capture */ }
       grip = { id: e.pointerId, x: e.clientX, y: e.clientY }; pad.classList.add('on');
       if (!pt) { pt = { x: W() / 2, y: H() / 2 }; showPt(pt); }
       dotAt(e);
     });
     pad.addEventListener('pointermove', (e) => {
-      if (!grip || e.pointerId !== grip.id) return;
+      if (!grip || e.pointerId !== grip.id || !human(e)) return;
       e.preventDefault();
       const dx = e.clientX - grip.x, dy = e.clientY - grip.y; grip.x = e.clientX; grip.y = e.clientY;
       pt = clampPt((pt ? pt.x : W() / 2) + dx * SPEED, (pt ? pt.y : H() / 2) + dy * SPEED); showPt(pt);
@@ -246,6 +257,15 @@
   function ramp(P) {
     const r = Math.min(1, caught.size / (COUNT - 1));
     if (!r) return P;
+    // Tier 2 from the 3rd catch on: a sharp step up on the way to the 7 that open the application
+    if (tier === 1 && caught.size >= 2) {
+      const x = Math.min(1, (caught.size - 1) / 5);
+      P = Object.assign({}, P, {
+        flee: P.flee * (1 + 0.4 * x), sneak: P.sneak * (1 + 0.35 * x), hold: P.hold * (1 + 0.25 * x), catchR: P.catchR * (1 - 0.1 * x),
+        predict: P.predict + 180 * x, jink: [P.jink[0] * (1 - 0.25 * x), P.jink[1] * (1 - 0.25 * x)], doubleBack: Math.min(0.55, P.doubleBack + 0.15 * x),
+        edge: Math.min(0.8, P.edge + 0.3 * x), agility: P.agility * (1 - 0.25 * x),
+      });
+    }
     return Object.assign({}, P, {
       flee: P.flee * (1 + 0.45 * r), sneak: P.sneak * (1 + 0.45 * r), wander: P.wander * (1 + 0.3 * r),
       hold: P.hold * (1 + 0.35 * r), decay: P.decay * (1 + 0.3 * r), catchR: P.catchR * (1 - 0.12 * r), sense: P.sense * (1 + 0.25 * r),
@@ -416,7 +436,9 @@
   function end(html) { scene.querySelectorAll('.gk-end').forEach((n) => n.remove()); const b = el('div', 'gk-end', html); scene.appendChild(b); return b; }
   const tierList = (i) => '<ul class="gk-tiers">' + TIERS.map((P, j) => '<li class="' + (j < i ? 'ok' : j === i ? 'on' : '') + '">Tier ' + (j + 1) + ' · ' + P.name + '</li>').join('') + '</ul>';
 
-  function go(b) { b.remove(); enterFull(); playing = true; sfx('click', { vol: 0.25 }); }
+  function go(b) {
+    if (BOT) { b.innerHTML = '<p class="big">No bots in the crypt</p><p class="muted">This browser is being driven by automation software. Open the page in a normal browser to hunt.</p>'; return; }
+    b.remove(); enterFull(); playing = true; sfx('click', { vol: 0.25 }); }
 
   function pause() {
     // on a card between rounds (battery swap, tier cleared) Pause just steps out of full screen; the card's button brings you back
@@ -529,7 +551,7 @@
   }
 
   // test hooks (only with ?gktest in the address): jump to a tier and read the game state
-  if (/[?&]gktest\b/.test(location.search)) {
+  if (DEV && /[?&]gktest\b/.test(location.search)) {
     window.__gk = {
       tier: (i) => startTier(i),
       state: () => ({ tier, playing, caught: caught.size, crew: crew.map((h) => h.index), battery, cell, left: kins.filter((k) => !k.got).length,
