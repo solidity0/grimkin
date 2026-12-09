@@ -35,7 +35,10 @@
       blurb: 'Lightning quick. They dart and stop, read where your beam is heading, dodge ahead of it and keep off the walls. Stay on them: when one runs out of breath it slows down for a moment. That is your chance.' },
   ];
   const sfx = (n, o) => { if (window.WLMusic) WLMusic.sfx(n, o); };
-  const coarse = matchMedia('(pointer:coarse)').matches;
+  // phones and tablets only: a touch-first screen (no mouse hover) that's phone/tablet sized. Computers, touchscreen laptops
+  // included, aim with the mouse and never get the trackpad or the full-screen mode
+  const coarse = matchMedia('(hover: none) and (pointer: coarse)').matches && !matchMedia('(any-hover: hover)').matches
+    && Math.min(screen.width, screen.height) < 900;
   let crew = [], caught = new Set(), tier = 0, kins = [], bats = [], rats = [], pt = null, prevPt = null, bv = { x: 0, y: 0 };
   let playing = false, battery = 0, last = 0, cell = 1, boost = null, boosts = 0, next = 1 + (rnd() % 5000);
   const T = () => TIERS[tier];
