@@ -92,3 +92,4 @@ input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 16px #9dff3
 @media(max-width:780px){.hero .steps li{justify-content:flex-start;text-align:left}}
 
 #play h2{text-align:center}
+#play-hint{text-align:justify;text-align-last:left;-webkit-hyphens:auto;hyphens:auto}
