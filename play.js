@@ -114,7 +114,9 @@
     .gk-bat b{display:block;height:100%;background:var(--accent);transition:width .2s}
     .gk-bat.low b{background:#ff3b3b}
     @media(max-width:420px){.gk-hud{font-size:11.5px;padding:10px}.gk-bat{width:52px}}
-    .gk-end{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;background:#000d;cursor:auto;text-align:center;overflow:auto}
+    .gk-end{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:12px;padding:16px;background:#000d;cursor:auto;text-align:center;overflow:auto;overscroll-behavior:contain}
+    .gk-end>:first-child{margin-top:auto}.gk-end>:last-child{margin-bottom:auto}
+    @media (max-width:600px){.gk-end{gap:10px;padding:14px 12px}.gk-end .muted{font-size:14px;line-height:1.4;margin:0}.gk-end .big{margin:0}}
     .gk-end .muted{max-width:46ch}
     .gk-tiers{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:0;padding:0;list-style:none}
     .gk-tiers li{border:1px solid #ffffff2a;border-radius:999px;padding:6px 11px;font:600 13px/1 Fredoka,system-ui,sans-serif;color:#cfc8bd}
@@ -551,10 +553,9 @@
       html = '<p class="big">Welcome back</p>' + tierList(i) + '<p class="muted">Tier ' + (i + 1) + ' · ' + P.name + '. Caught ' + caught.size + ' of ' + COUNT
         + ', battery ' + cell + ' of ' + BATTERIES + '. Pick up where you left off.</p><button class="btn primary" type="button">Carry on hunting</button>';
     } else if (i === 0 && !retry) {
-      html = '<p class="big">Hunt after dark</p>' + tierList(0) + '<p class="muted">Eight GRIMKIN are loose. Catch all 8 in each of three tiers; every tier they get much harder to catch. Hold your light on each until its ring fills. '
-        + 'Red eyes with wings are bats and red eyes on the ground are rats: both cost battery. Each tier gets ' + BATTERIES + ' batteries. '
-        + (coarse ? 'The hunt fills your screen: drag on the trackpad underneath to aim.' : '') + '</p>'
-        + '<p class="muted"><b>Tier 1 · Easy:</b> ' + P.blurb + '</p><button class="btn primary" type="button">Switch on the flashlight</button>';
+      html = '<p class="big">Hunt after dark</p>' + tierList(0)
+        + '<p class="muted">Catch all 8. Bats and rats cost battery. ' + (coarse ? 'Drag the trackpad to aim.' : 'Move your mouse to aim.') + '</p>'
+        + '<button class="btn primary" type="button">Switch on the flashlight</button>';
     } else {
       html = '<p class="big">' + (retry ? 'Tier ' + (i + 1) + ' again' : 'Tier ' + i + ' cleared!') + '</p>' + tierList(i)
         + '<p class="muted"><b>Tier ' + (i + 1) + ' · ' + P.name + ':</b> all 8 are back out. ' + P.blurb + '</p>'
