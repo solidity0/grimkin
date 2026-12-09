@@ -617,6 +617,7 @@
     if (WL.locked) { // passed already: carry on a for-fun run if one was going
       g = null;
       try { g = JSON.parse(localStorage.getItem(FUN_KEY) || 'null'); } catch (e) { /* broken save */ }
+      if (g && g.tier === 0 && Date.now() - (g.at || 0) > 3 * 3600 * 1000) { g = null; localStorage.removeItem(FUN_KEY); } // stale for-fun run: stay sealed
       if (g && WL.unseal) { WL.unseal(); fun = true; } else g = null;
     }
     // a Tier 1 run left alone for 3 hours starts afresh (later tiers are kept)
