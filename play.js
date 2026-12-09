@@ -414,7 +414,7 @@
   };
   // Tier 2 with 7 caught: the application opens. Pick one of the caught ones, then keep hunting or go apply
   function openApplication() {
-    playing = false; pt = null; showPt(null); hud(); sfx('charge', { vol: 0.16 });
+    playing = false; pt = null; showPt(null); exitFull(); hud(); sfx('charge', { vol: 0.16 });
     const b = end('<p class="big">Application unlocked!</p><p class="muted">7 caught in Tier 2. Tap the GRIMKIN that comes home with you. You can apply now or keep hunting.</p><div class="gk-pick"></div>');
     const pick = b.querySelector('.gk-pick');
     crew.filter((h) => caught.has(h.index)).forEach((h) => {
