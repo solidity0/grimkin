@@ -7,11 +7,12 @@
 <meta name="description" content="Undead chibi guys haunting the block after dark. Hunt them down, then apply for the whitelist.">
 <meta property="og:title" content="GRIMKIN — Whitelist">
 <meta property="og:description" content="Undead chibi guys haunting the block after dark. Hunt them down, then apply for the whitelist.">
-<meta name="theme-color" content="#080a08">
+<meta name="theme-color" content="#080a08" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f7f5" media="(prefers-color-scheme: light)">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>:root{--accent:#8dff3d;--accent-2:#3dffb8;--bg:#080a08;}</style>
 <link rel="stylesheet" href="style.css?v=ffd3e3b1">
-<link rel="stylesheet" href="theme.css?v=0d96bb02">
+<link rel="stylesheet" href="theme.css?v=c84667ad">
 </head>
 <body class="site-grimkin" data-dc-connect="Summon with Discord" data-dc-login="Enter" data-dc-note="Summon once and return any night to see if you made the list. Your hunt stays saved.">
 <header class="top">
@@ -46,9 +47,11 @@
     <div class="row me-actions"><a class="btn primary" id="me-go" href="#play"></a><button class="btn ghost" type="button" id="me-out">Log out</button></div>
   </section>
 
+
+
   <section id="play" class="panel">
     <h2>Hunt after dark</h2>
-    <p class="hint" id="play-hint">Seven GRIMKIN creep around the block. They sense your light and sneak off before you spot them, then bolt when the beam hits. Every catch spooks the rest, so they get faster and harder to pin down. Follow their glowing footprints, corner them and hold the light on each until its ring fills. Red eyes are rats and drain your battery. You get 3 batteries: when one dies you wait 10 seconds for the next and keep your catches. On the last battery, glowing spare cells turn up: shine on one for a boost. Lose all 3 and the hunt starts over.</p>
+    <p class="hint" id="play-hint">Seven GRIMKIN creep around the block. They sense your light and sneak off before you spot them, then bolt when the beam hits. Every catch spooks the rest, so they get faster and harder to pin down. Follow their glowing footprints, corner them and hold the light on each until its ring fills. Bats fly about in the dark, and every one your light touches drains your battery. You get 3 batteries: when one dies you wait 10 seconds for the next and keep your catches. On the last battery, a glowing spare cell turns up: shine on it for a boost. Lose all 3 and the hunt starts over.</p>
     <div id="stage" class="stage"></div>
   </section>
 
@@ -70,6 +73,7 @@
     </div>
   </section>
 
+
   <section id="apply" class="panel locked" hidden>
     <h2>Join the crew</h2>
     <p class="hint" id="apply-lock">Hunt them down first. Your GRIMKIN vouches for you.</p>
@@ -82,11 +86,13 @@
         <input name="x" id="f-x" autocomplete="off" spellcheck="false" placeholder="@yourhandle" required>
         <small class="err" data-for="x"></small>
       </label>
+
       <label>Discord username
         <input name="discord" id="f-discord" autocomplete="off" spellcheck="false" placeholder="yourname" required>
         <span class="dc-field" id="dc-field" hidden></span>
         <small class="err" data-for="discord"></small>
       </label>
+
       <label><span id="q-label">Why do you want a GRIMKIN?</span>
         <textarea name="answer" id="f-answer" rows="3" maxlength="500" required></textarea>
         <small class="err" data-for="answer"></small>
@@ -112,5 +118,6 @@
 <script src="app.js?v=d5da7e85"></script>
 <script src="music.js?v=17ace03a"></script>
 <script src="hero.js?v=a7ef2b9f"></script>
-<script src="play.js?v=946c2551"></script></body>
+<script src="play.js?v=45286924"></script>
+</body>
 </html>

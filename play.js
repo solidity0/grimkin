@@ -5,15 +5,15 @@
 (function () {
   const G = window.ChibiGen, { stage, el, svgUrl, done, rnd, toast } = WL;
   const seed = rnd() % 1000000;
-  const COUNT = 7, R = 66, BATTERY = 70000, BATS = 8;
+  const COUNT = 7, R = 66, BATTERY = 55000, BATS = 10;
   // 3 batteries per hunt: when one dies you wait 10 s for the next and keep your catches; the third dead battery starts the hunt over
   const BATTERIES = 3, SWAP = 10000;
   // difficulty climbs with every catch (0 at the start, 1 on the last one)
-  const lvl = () => found / (COUNT - 1), HOLD = () => 900 + 800 * lvl(), SPD = () => 1.05 + 1.1 * lvl(), SENSE = () => R * (2 + 1 * lvl());
+  const lvl = () => found / (COUNT - 1), HOLD = () => 1200 + 900 * lvl(), SPD = () => 1.3 + 1.3 * lvl(), SENSE = () => R * (2.4 + 1.2 * lvl());
   const sfx = (n, o) => { if (window.WLMusic) WLMusic.sfx(n, o); };
   let next = 1 + (rnd() % 5000), kins = [], rats = [], found = 0, pt = null, playing = false, battery = BATTERY, last = 0, cell = 1, boost = null, boosts = 0;
   // on the last battery, spare cells turn up in the dark: one at 50% charge and one at 20%. Shine on one to grab +25%
-  const BOOST_AT = [0.5, 0.2], BOOST = 0.25;
+  const BOOST_AT = [0.35], BOOST = 0.2;
 
   // the real generator, but each GRIMKIN is the richest of 24 rolls: rare traits, horns, backdrops, scars and the scary vibe score
   // higher, and an accessory already in the set scores lower so the crew looks varied
@@ -41,18 +41,14 @@
     .gk-kin img{width:100%;height:100%;display:block}
     .gk-kin .ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--accent) var(--p,0%),transparent 0);-webkit-mask:radial-gradient(circle,transparent 62%,#000 64%);mask:radial-gradient(circle,transparent 62%,#000 64%)}
     .gk-kin.got{border-radius:14px;outline:3px solid var(--accent);box-shadow:0 0 30px var(--accent)}
-    /* bats: two little red eyes between faint flapping wings, hovering in place; lit up, they flap off somewhere else */
-    .gk-flier{position:absolute;width:44px;height:16px;margin:-8px 0 0 -9px;pointer-events:none;transition:left .7s ease-in,top .7s ease-in;animation:bathover 2.6s ease-in-out infinite}
-    .gk-flier b{position:absolute;left:13px;top:4px;width:18px;height:8px;display:flex;justify-content:space-between}
-    .gk-flier b i{width:5px;height:5px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#ff3030;box-shadow:0 0 7px #ff3030}
-    .gk-flier::before,.gk-flier::after{content:'';position:absolute;top:0;width:18px;height:13px;background:#3a2c52;opacity:.95;filter:drop-shadow(0 0 2px #c04bff66);
-      clip-path:polygon(100% 30%,70% 0,45% 25%,25% 5%,0 40%,20% 55%,40% 45%,60% 80%,80% 60%,100% 75%);animation:batflap .22s ease-in-out infinite alternate}
-    .gk-flier::before{left:0;transform-origin:100% 50%}
-    .gk-flier::after{right:0;transform-origin:50% 50%;transform:scaleX(-1)}
-    .gk-flier.fly::before,.gk-flier.fly::after{animation-duration:.08s;opacity:1;background:#5a4680}
-    @keyframes batflap{to{transform:scaleY(.35) rotate(-14deg)}}
-    .gk-flier::after{animation-name:batflap2}@keyframes batflap2{from{transform:scaleX(-1)}to{transform:scaleX(-1) scaleY(.35) rotate(-14deg)}}
-    @keyframes bathover{50%{transform:translate(4px,-6px)}}
+    /* bats: a proper bat silhouette (pointed ears, scalloped wings) with glowing red eyes. They flap and fly about the block */
+    .gk-flier{position:absolute;left:0;top:0;width:54px;height:30px;margin:-15px 0 0 -27px;pointer-events:none;will-change:transform}
+    .gk-flier svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 3px #9b6bff88)}
+    .gk-flier .w{transform-box:fill-box;animation:batflap .2s ease-in-out infinite alternate}
+    .gk-flier .wl{transform-origin:100% 30%}.gk-flier .wr{transform-origin:0 30%}
+    .gk-flier.fly .w{animation-duration:.07s}
+    .gk-flier .e{fill:#ff2b2b;filter:drop-shadow(0 0 2px #ff2b2b)}
+    @keyframes batflap{from{transform:scaleY(1)}to{transform:scaleY(-.45)}}
     .gk-boost{position:absolute;width:34px;height:18px;margin:-9px 0 0 -17px;border:3px solid #b6ff3b;border-radius:4px;pointer-events:none;box-shadow:0 0 14px #b6ff3b,inset 0 0 8px #b6ff3b88;animation:bpulse 1s ease-in-out infinite}
     .gk-boost::before{content:'';position:absolute;right:-7px;top:3px;width:4px;height:6px;background:#b6ff3b}
     .gk-boost::after{content:'+';position:absolute;inset:0;display:grid;place-items:center;color:#b6ff3b;font:900 15px/1 system-ui,sans-serif}
@@ -179,14 +175,14 @@
         } else if (pt && Math.hypot(pt.x - cx, pt.y - cy) < sense) {
           if (!k.ran || t > k.ran) { sfx('patter', { vol: 0.08 }); k.ran = t + 900 + Math.random() * 500; } // tiptoeing away before you spot it
           // it senses the light coming: sneaks away from it, faster the closer the beam gets, before it's even spotted
-          k.hold = Math.max(0, k.hold - dt * 0.3);
+          k.hold = Math.max(0, k.hold - dt * 0.6);
           const ax = cx - pt.x, ay = cy - pt.y, d = Math.hypot(ax, ay) || 1, near = 1 - d / sense;
           if (!k.jink || t > k.jink) { k.side = Math.random() < 0.5 ? -1 : 1; k.jink = t + 400 + Math.random() * 500; }
           const sp = (0.035 + 0.08 * near) * spd;
           k.vx = (ax / d) * sp - (ay / d) * sp * 0.5 * k.side; k.vy = (ay / d) * sp + (ax / d) * sp * 0.5 * k.side;
           k.turn = t + 600; // after the scare it keeps creeping off before wandering again
         } else {
-          k.hold = Math.max(0, k.hold - dt * 0.3);
+          k.hold = Math.max(0, k.hold - dt * 0.6);
           // left alone it creeps about, sometimes freezing in the dark
           if (t > k.turn) { const a = Math.random() * 6.28, sp = Math.random() < 0.3 ? 0 : 0.06 * spd; k.vx = Math.cos(a) * sp; k.vy = Math.sin(a) * sp; k.turn = t + 1200 + Math.random() * 2000; }
         }
@@ -213,11 +209,20 @@
         toast('Battery boost +' + Math.round(BOOST * 100) + '%');
       }
       for (const r of rats) {
-        if (pt && Math.hypot(pt.x - r.x, pt.y - r.y) < R * 0.5) {
-          battery -= 2500; toast('Just a bat. Lost battery.'); sfx('squeak', { vol: 0.16 }); sfx('flap', { vol: 0.2 });
-          Object.assign(r, spot(30)); r.el.style.left = r.x + 'px'; r.el.style.top = r.y + 'px';
-          r.el.classList.add('fly'); clearTimeout(r.t); r.t = setTimeout(() => r.el.classList.remove('fly'), 800);
+        if (t > r.turn && t > r.cool) { // swoop about in lazy curves, faster as the night goes on
+          const a = Math.atan2(r.vy, r.vx) + (Math.random() - 0.5) * 2.2, sp = (0.05 + Math.random() * 0.05) * (1 + 0.6 * lvl());
+          r.vx = Math.cos(a) * sp; r.vy = Math.sin(a) * sp * 0.7; r.turn = t + 700 + Math.random() * 1300;
+          r.el.classList.remove('fly');
         }
+        if (pt && t > r.cool && Math.hypot(pt.x - r.x, pt.y - r.y) < R * 0.6) {
+          battery -= 4000; toast('Just a bat. Lost battery.'); sfx('squeak', { vol: 0.16 }); sfx('flap', { vol: 0.2 });
+          const ax = r.x - pt.x, ay = r.y - pt.y, d = Math.hypot(ax, ay) || 1;
+          r.vx = (ax / d) * 0.32; r.vy = (ay / d) * 0.32; r.cool = t + 900; r.turn = t + 900; r.el.classList.add('fly');
+        }
+        r.x += r.vx * dt; r.y += r.vy * dt;
+        if (r.x < 20 || r.x > W() - 20) { r.vx *= -1; r.x = Math.max(20, Math.min(W() - 20, r.x)); }
+        if (r.y < 50 || r.y > H() - 20) { r.vy *= -1; r.y = Math.max(50, Math.min(H() - 20, r.y)); }
+        r.el.style.transform = `translate(${r.x}px,${r.y}px) scaleX(${r.vx < 0 ? -1 : 1})`;
       }
     }
     requestAnimationFrame(frame);
@@ -284,12 +289,13 @@
       kins.push({ el: k, ring, index, p, got: false, hold: 0, x: s.x, y: s.y, vx: 0, vy: 0, turn: 0 });
     }
     for (let i = 0; i < BATS; i++) {
-      const s = spot(30), r = el('span', 'gk-flier', '<b><i></i><i></i></b>');
-      r.style.animationDelay = -(Math.random() * 2.6) + 's'; r.style.left = s.x + 'px'; r.style.top = s.y + 'px';
-      eyes.appendChild(r); rats.push({ el: r, x: s.x, y: s.y });
+      const s = spot(30), r = el('span', 'gk-flier', '<svg viewBox="-27 -15 54 30"><path class="w wl" fill="#3b2a5c" d="M-5 -3 C-12 -10 -20 -10 -27 -4 C-23 -3 -21 0 -21 3 C-18 0 -15 0 -13 3 C-11 0 -8 0 -6 3 Z"/><path class="w wr" fill="#3b2a5c" d="M5 -3 C12 -10 20 -10 27 -4 C23 -3 21 0 21 3 C18 0 15 0 13 3 C11 0 8 0 6 3 Z"/><path fill="#2c1f45" d="M-4 -6 L-5 -12 L-2 -8 L2 -8 L5 -12 L4 -6 C6 -2 5 4 0 7 C-5 4 -6 -2 -4 -6 Z"/><circle class="e" cx="-2" cy="-4" r="1.6"/><circle class="e" cx="2" cy="-4" r="1.6"/></svg>');
+      r.querySelectorAll('.w').forEach((w) => { w.style.animationDelay = -(Math.random() * 0.2) + 's'; });
+      eyes.appendChild(r); const a = Math.random() * 6.28;
+      rats.push({ el: r, x: s.x, y: s.y, vx: Math.cos(a) * 0.06, vy: Math.sin(a) * 0.04, turn: 0, cool: 0 });
     }
     hud();
-    const b = end('<p class="big">Hunt after dark</p><p class="muted">Catch all ' + COUNT + '. Hold your light on each GRIMKIN until its ring fills. They run from the beam, and every catch makes the rest faster and jumpier.<br>Red eyes with wings are bats and cost battery. You have ' + BATTERIES + ' batteries; each swap takes 10 seconds.</p><button class="btn primary" type="button">Switch on the flashlight</button>');
+    const b = end('<p class="big">Hunt after dark</p><p class="muted">Catch all ' + COUNT + '. Hold your light on each GRIMKIN until its ring fills. They run from the beam, and every catch makes the rest faster and jumpier.<br>Bats fly about in the dark: every one your light touches costs battery. You have ' + BATTERIES + ' batteries; each swap takes 10 seconds.</p><button class="btn primary" type="button">Switch on the flashlight</button>');
     b.querySelector('button').onclick = () => { b.remove(); playing = true; sfx('click', { vol: 0.25 }); };
   }
   WL.onReplay = start;
