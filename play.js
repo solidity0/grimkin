@@ -1,11 +1,11 @@
 /* GRIMKIN: hunt after dark. Seven GRIMKIN creep around the block and sense your light coming. Your flashlight is small and its battery
    is draining. Hold the light on one to catch it, but they dodge out of the beam, so you have to follow.
-   Glowing eyes in the dark are sometimes just rats: lighting one up costs battery.
+   Glowing eyes in the dark are sometimes just bats: lighting one up costs battery and sends it flapping off.
    Catch all seven before the battery dies. Every catch spooks the rest: they get faster, sense you sooner and take longer to pin down. */
 (function () {
   const G = window.ChibiGen, { stage, el, svgUrl, done, rnd, toast } = WL;
   const seed = rnd() % 1000000;
-  const COUNT = 7, R = 66, BATTERY = 70000, RATS = 6;
+  const COUNT = 7, R = 66, BATTERY = 70000, BATS = 8;
   // 3 batteries per hunt: when one dies you wait 10 s for the next and keep your catches; the third dead battery starts the hunt over
   const BATTERIES = 3, SWAP = 10000;
   // difficulty climbs with every catch (0 at the start, 1 on the last one)
@@ -41,8 +41,18 @@
     .gk-kin img{width:100%;height:100%;display:block}
     .gk-kin .ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--accent) var(--p,0%),transparent 0);-webkit-mask:radial-gradient(circle,transparent 62%,#000 64%);mask:radial-gradient(circle,transparent 62%,#000 64%)}
     .gk-kin.got{border-radius:14px;outline:3px solid var(--accent);box-shadow:0 0 30px var(--accent)}
-    .gk-rat{position:absolute;width:26px;height:10px;pointer-events:none;display:flex;justify-content:space-between}
-    .gk-rat i{width:7px;height:7px;border-radius:50%;background:#ff3030;box-shadow:0 0 8px #ff3030}
+    /* bats: two little red eyes between faint flapping wings, hovering in place; lit up, they flap off somewhere else */
+    .gk-flier{position:absolute;width:44px;height:16px;margin:-8px 0 0 -9px;pointer-events:none;transition:left .7s ease-in,top .7s ease-in;animation:bathover 2.6s ease-in-out infinite}
+    .gk-flier b{position:absolute;left:13px;top:4px;width:18px;height:8px;display:flex;justify-content:space-between}
+    .gk-flier b i{width:5px;height:5px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#ff3030;box-shadow:0 0 7px #ff3030}
+    .gk-flier::before,.gk-flier::after{content:'';position:absolute;top:0;width:18px;height:13px;background:#3a2c52;opacity:.95;filter:drop-shadow(0 0 2px #c04bff66);
+      clip-path:polygon(100% 30%,70% 0,45% 25%,25% 5%,0 40%,20% 55%,40% 45%,60% 80%,80% 60%,100% 75%);animation:batflap .22s ease-in-out infinite alternate}
+    .gk-flier::before{left:0;transform-origin:100% 50%}
+    .gk-flier::after{right:0;transform-origin:50% 50%;transform:scaleX(-1)}
+    .gk-flier.fly::before,.gk-flier.fly::after{animation-duration:.08s;opacity:1;background:#5a4680}
+    @keyframes batflap{to{transform:scaleY(.35) rotate(-14deg)}}
+    .gk-flier::after{animation-name:batflap2}@keyframes batflap2{from{transform:scaleX(-1)}to{transform:scaleX(-1) scaleY(.35) rotate(-14deg)}}
+    @keyframes bathover{50%{transform:translate(4px,-6px)}}
     .gk-boost{position:absolute;width:34px;height:18px;margin:-9px 0 0 -17px;border:3px solid #b6ff3b;border-radius:4px;pointer-events:none;box-shadow:0 0 14px #b6ff3b,inset 0 0 8px #b6ff3b88;animation:bpulse 1s ease-in-out infinite}
     .gk-boost::before{content:'';position:absolute;right:-7px;top:3px;width:4px;height:6px;background:#b6ff3b}
     .gk-boost::after{content:'+';position:absolute;inset:0;display:grid;place-items:center;color:#b6ff3b;font:900 15px/1 system-ui,sans-serif}
@@ -204,8 +214,9 @@
       }
       for (const r of rats) {
         if (pt && Math.hypot(pt.x - r.x, pt.y - r.y) < R * 0.5) {
-          battery -= 2500; toast('Just a rat. Lost battery.'); sfx('squeak', { vol: 0.14 }); sfx('patter', { vol: 0.12 });
+          battery -= 2500; toast('Just a bat. Lost battery.'); sfx('squeak', { vol: 0.16 }); sfx('flap', { vol: 0.2 });
           Object.assign(r, spot(30)); r.el.style.left = r.x + 'px'; r.el.style.top = r.y + 'px';
+          r.el.classList.add('fly'); clearTimeout(r.t); r.t = setTimeout(() => r.el.classList.remove('fly'), 800);
         }
       }
     }
@@ -272,12 +283,13 @@
       const s = spot(60);
       kins.push({ el: k, ring, index, p, got: false, hold: 0, x: s.x, y: s.y, vx: 0, vy: 0, turn: 0 });
     }
-    for (let i = 0; i < RATS; i++) {
-      const s = spot(30), r = el('span', 'gk-rat', '<i></i><i></i>'); r.style.left = s.x + 'px'; r.style.top = s.y + 'px';
+    for (let i = 0; i < BATS; i++) {
+      const s = spot(30), r = el('span', 'gk-flier', '<b><i></i><i></i></b>');
+      r.style.animationDelay = -(Math.random() * 2.6) + 's'; r.style.left = s.x + 'px'; r.style.top = s.y + 'px';
       eyes.appendChild(r); rats.push({ el: r, x: s.x, y: s.y });
     }
     hud();
-    const b = end('<p class="big">Hunt after dark</p><p class="muted">Catch all ' + COUNT + '. Hold your light on each GRIMKIN until its ring fills. They run from the beam, and every catch makes the rest faster and jumpier.<br>Red eyes are rats and cost battery. You have ' + BATTERIES + ' batteries; each swap takes 10 seconds.</p><button class="btn primary" type="button">Switch on the flashlight</button>');
+    const b = end('<p class="big">Hunt after dark</p><p class="muted">Catch all ' + COUNT + '. Hold your light on each GRIMKIN until its ring fills. They run from the beam, and every catch makes the rest faster and jumpier.<br>Red eyes with wings are bats and cost battery. You have ' + BATTERIES + ' batteries; each swap takes 10 seconds.</p><button class="btn primary" type="button">Switch on the flashlight</button>');
     b.querySelector('button').onclick = () => { b.remove(); playing = true; sfx('click', { vol: 0.25 }); };
   }
   WL.onReplay = start;
