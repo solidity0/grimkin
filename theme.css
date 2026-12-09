@@ -90,3 +90,5 @@ input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 16px #9dff3
 .hero .steps span{width:30px;height:30px}
 @media(max-width:780px){.hero .steps li{min-height:0;flex-direction:row;border-radius:40px 40px 6px 6px;padding:12px 16px}}
 @media(max-width:780px){.hero .steps li{justify-content:flex-start;text-align:left}}
+
+#play h2{text-align:center}

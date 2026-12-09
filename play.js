@@ -492,7 +492,7 @@
     crew.forEach((h) => {
       const btn = el('button'); btn.type = 'button'; btn.setAttribute('aria-label', G.characterName(h.index, seed));
       const img = el('img'); img.alt = ''; img.src = svgUrl(h.p.svg); btn.appendChild(img);
-      btn.onclick = () => { if (WL.progress) WL.progress('All 3 tiers cleared · 8 of 8 caught in Tier 3'); done(pieceOf(h)); };
+      btn.onclick = () => { if (WL.progress) WL.progress('All 3 tiers cleared · 8 of 8 caught in Tier 3 · GTD'); done(pieceOf(h)); };
       pick.appendChild(btn);
     });
   }
