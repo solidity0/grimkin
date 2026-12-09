@@ -45,3 +45,7 @@ input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 16px #9dff3
 .curb{position:absolute;left:0;right:0;bottom:0;height:22px;background:linear-gradient(#2a2238,#120e1a)}
 .fog{position:absolute;left:-50%;right:-50%;bottom:0;height:60%;background:radial-gradient(ellipse at 30% 80%,#c9bfff22,transparent 60%),radial-gradient(ellipse at 70% 90%,#c9bfff1c,transparent 55%);animation:fog 18s linear infinite;pointer-events:none}
 @keyframes fog{from{transform:translateX(-12%)}to{transform:translateX(12%)}}
+/* step boxes: one even row, stacked at equal width on narrow screens */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,210px));justify-content:center;gap:10px}
+.steps li{width:100%;box-sizing:border-box;margin:0;white-space:nowrap}
+@media(max-width:780px){.steps{grid-template-columns:minmax(0,300px)}}
