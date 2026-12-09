@@ -73,3 +73,6 @@ input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 16px #9dff3
 .dc-btn:hover{filter:brightness(1.15)}.dc-btn svg{color:#0c0716}
 .dc-field.on{border:2px solid var(--accent);border-radius:999px;background:#0c0716;box-shadow:0 0 16px #9dff3a55}
 .dc-field.on img{box-shadow:0 0 0 2px var(--accent)}.dc-field.on b{font:400 22px/1 Creepster,cursive;color:var(--accent)}
+/* music: a slime-green glowing crypt button */
+.top .mu-btn{border:2px solid var(--accent);border-radius:14px 4px 14px 4px;font:400 18px/1 Creepster,cursive;letter-spacing:.06em;color:var(--accent);background:#140f1f;text-shadow:0 0 8px #9dff3a88;opacity:1}
+.top .mu-btn.on{background:#9dff3a;color:#0b0812;text-shadow:none;box-shadow:0 0 16px #9dff3a88}
