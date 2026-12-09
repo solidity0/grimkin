@@ -10,6 +10,7 @@
   const BATTERIES = 3, SWAP = 10000;
   // difficulty climbs with every catch (0 at the start, 1 on the last one)
   const lvl = () => found / (COUNT - 1), HOLD = () => 900 + 800 * lvl(), SPD = () => 1.05 + 1.1 * lvl(), SENSE = () => R * (2 + 1 * lvl());
+  const sfx = (n, o) => { if (window.WLMusic) WLMusic.sfx(n, o); };
   let next = 1 + (rnd() % 5000), kins = [], rats = [], found = 0, pt = null, playing = false, battery = BATTERY, last = 0, cell = 1, boost = null, boosts = 0;
   // on the last battery, spare cells turn up in the dark: one at 50% charge and one at 20%. Shine on one to grab +25%
   const BOOST_AT = [0.5, 0.2], BOOST = 0.25;
@@ -115,8 +116,10 @@
           if (!k.jink || t > k.jink) { k.side = Math.random() < 0.5 ? -1 : 1; k.jink = t + 300 + Math.random() * 400; }
           k.vx = ((ax / d) * 0.15 - (ay / d) * 0.08 * k.side) * spd; k.vy = ((ay / d) * 0.15 + (ax / d) * 0.08 * k.side) * spd;
           k.hold += dt;
+          if (!k.ran || t > k.ran) { sfx('patter', { vol: 0.2 }); k.ran = t + 520 + Math.random() * 200; } // little feet running from the beam
           if (k.hold >= hold) { catchIt(k); continue; }
         } else if (pt && Math.hypot(pt.x - cx, pt.y - cy) < sense) {
+          if (!k.ran || t > k.ran) { sfx('patter', { vol: 0.08 }); k.ran = t + 900 + Math.random() * 500; } // tiptoeing away before you spot it
           // it senses the light coming: sneaks away from it, faster the closer the beam gets, before it's even spotted
           k.hold = Math.max(0, k.hold - dt * 0.3);
           const ax = cx - pt.x, ay = cy - pt.y, d = Math.hypot(ax, ay) || 1, near = 1 - d / sense;
@@ -148,11 +151,12 @@
       }
       if (boost && pt && Math.hypot(pt.x - boost.x, pt.y - boost.y) < R * 0.6) {
         battery = Math.min(BATTERY, battery + BATTERY * BOOST); boost.el.remove(); boost = null; hud();
+        sfx('charge', { vol: 0.16 });
         toast('Battery boost +' + Math.round(BOOST * 100) + '%');
       }
       for (const r of rats) {
         if (pt && Math.hypot(pt.x - r.x, pt.y - r.y) < R * 0.5) {
-          battery -= 2500; toast('Just a rat. Lost battery.');
+          battery -= 2500; toast('Just a rat. Lost battery.'); sfx('squeak', { vol: 0.14 }); sfx('patter', { vol: 0.12 });
           Object.assign(r, spot(30)); r.el.style.left = r.x + 'px'; r.el.style.top = r.y + 'px';
         }
       }
@@ -161,6 +165,7 @@
   }
 
   function catchIt(k) {
+    sfx('squeak', { vol: 0.2 }); sfx('pop', { vol: 0.18 });
     k.got = true; found++; k.ring.remove(); k.el.classList.add('got');
     dark.after(k.el); // caught ones stay lit above the dark
     hud();
@@ -171,6 +176,7 @@
   function end(html) { scene.querySelectorAll('.gk-end').forEach((n) => n.remove()); const b = el('div', 'gk-end', html); scene.appendChild(b); return b; }
 
   function lose() {
+    sfx('powerdown', { vol: 0.2 });
     playing = false; pt = null; scene.style.setProperty('--x', '-200px');
     const last = cell >= BATTERIES;
     const b = end('<p class="big">Battery dead</p><p class="muted"></p><p class="big gk-wait"></p>');
@@ -187,7 +193,7 @@
       cell++; battery = BATTERY; hud();
       wait.remove(); b.querySelector('.muted').textContent = 'Battery ' + cell + ' of ' + BATTERIES + ' is in. ' + (COUNT - found) + ' still out there.';
       const go = el('button', 'btn primary', 'Switch it on'); go.type = 'button'; b.appendChild(go);
-      go.onclick = () => { b.remove(); playing = true; };
+      go.onclick = () => { b.remove(); playing = true; sfx('click', { vol: 0.25 }); };
     }, 200);
   }
 
@@ -224,7 +230,7 @@
     }
     hud();
     const b = end('<p class="big">Hunt after dark</p><p class="muted">Catch all ' + COUNT + '. Hold your light on each GRIMKIN until its ring fills. They run from the beam, and every catch makes the rest faster and jumpier.<br>Red eyes are rats and cost battery. You have ' + BATTERIES + ' batteries; each swap takes 10 seconds.</p><button class="btn primary" type="button">Switch on the flashlight</button>');
-    b.querySelector('button').onclick = () => { b.remove(); playing = true; };
+    b.querySelector('button').onclick = () => { b.remove(); playing = true; sfx('click', { vol: 0.25 }); };
   }
   WL.onReplay = start;
   requestAnimationFrame(() => { start(); requestAnimationFrame(frame); });
