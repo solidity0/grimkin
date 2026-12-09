@@ -2,7 +2,12 @@
 @import url('https://fonts.googleapis.com/css2?family=Creepster&family=Fredoka:wght@400;600;700&display=swap');
 :root{--accent:#9dff3a;--accent-2:#c04bff;--bg:#0b0812}
 body{background:#0b0812;color:#e9e3f5;font:17px/1.55 Fredoka,system-ui,sans-serif;
-  background-image:radial-gradient(circle at 82% 8%,#fff8d6 0 34px,#fff8d633 36px,transparent 90px),linear-gradient(#140c22,#0b0812 40%,#07060b)}
+  /* the moon sits at a fixed spot near the top right (not a % of the page height, which moved it as the page grew) */
+  background-image:radial-gradient(circle at calc(100% - max(60px,9vw)) 150px,#fff8d6 0 34px,#fff8d633 36px,transparent 90px),linear-gradient(#140c22,#0b0812 40%,#07060b);
+  background-size:100% 320px,100% 100%;background-repeat:no-repeat}
+@media (max-width:600px){
+  body{background-image:radial-gradient(circle at calc(100% - 38px) 168px,#fff8d6 0 20px,#fff8d633 22px,transparent 56px),linear-gradient(#140c22,#0b0812 40%,#07060b)}
+}
 a{color:var(--accent)}
 .top{background:#0b0812cc;border-bottom:1px solid #c04bff33}
 .brand{font:400 28px/1 Creepster,cursive;color:var(--accent);letter-spacing:.06em;text-shadow:0 0 10px #9dff3a99}
