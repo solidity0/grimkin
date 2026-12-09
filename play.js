@@ -572,7 +572,7 @@
   function save() {
     if (!crew.length) return;
     if (fun) {
-      try { localStorage.setItem(FUN_KEY, JSON.stringify({ seed, crew: crew.map((h) => h.index), tier, caught: [...caught], cell, battery: Math.max(0, Math.round(battery)), ease, t2fails, unlocked: true })); } catch (e) { /* storage full */ }
+      try { localStorage.setItem(FUN_KEY, JSON.stringify({ seed, crew: crew.map((h) => h.index), tier, caught: [...caught], cell, battery: Math.max(0, Math.round(battery)), ease, t2fails, unlocked: true, at: Date.now() })); } catch (e) { /* storage full */ }
       return;
     }
     if (!WL.saveGame) return;
@@ -619,6 +619,8 @@
       try { g = JSON.parse(localStorage.getItem(FUN_KEY) || 'null'); } catch (e) { /* broken save */ }
       if (g && WL.unseal) { WL.unseal(); fun = true; } else g = null;
     }
+    // a Tier 1 run left alone for 3 hours starts afresh (later tiers are kept)
+    if (g && g.tier === 0 && Date.now() - (g.at || 0) > 3 * 3600 * 1000) g = null;
     if (g && !WL.locked && Array.isArray(g.crew) && g.crew.length === COUNT && TIERS[g.tier]) {
       try {
         const all = (g.caught || []).length >= COUNT;
