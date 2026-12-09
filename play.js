@@ -40,7 +40,7 @@
   const coarse = matchMedia('(hover: none) and (pointer: coarse)').matches && !matchMedia('(any-hover: hover)').matches
     && Math.min(screen.width, screen.height) < 900;
   let crew = [], caught = new Set(), tier = 0, kins = [], bats = [], rats = [], pt = null, prevPt = null, bv = { x: 0, y: 0 };
-  let tierMs = 0, lastCatchMs = 0, ease = 0, unlocked = false;
+  let tierMs = 0, lastCatchMs = 0, ease = 0, unlocked = false, fun = false;
   let playing = false, battery = 0, last = 0, cell = 1, boost = null, boosts = 0, next = 1 + (rnd() % 5000);
   const T = () => TIERS[tier];
   // on the last battery of a tier, spare cells turn up in the dark: at 50% charge and at 20%. Shine on one to grab +25%
@@ -381,13 +381,13 @@
     lastCatchMs = tierMs;
     hud(); report();
     const left = kins.filter((x) => !x.got).length;
-    if (tier === 1 && caught.size === 7 && !unlocked && left) { unlocked = true; openApplication(); return; }
+    if (!fun && tier === 1 && caught.size === 7 && !unlocked && left) { unlocked = true; openApplication(); return; }
     if (left) { toast(left + ' left. The rest are spooked: harder now.'); return; }
     playing = false; pt = null; showPt(null);
     setTimeout(tier < TIERS.length - 1 ? () => startTier(tier + 1) : win, 700);
   }
 
-  const report = () => { if (WL.progress) WL.progress('Tier ' + (tier + 1) + ' · ' + T().name + ' · ' + caught.size + ' of ' + COUNT + ' caught'); };
+  const report = () => { if (!fun && WL.progress) WL.progress('Tier ' + (tier + 1) + ' · ' + T().name + ' · ' + caught.size + ' of ' + COUNT + ' caught'); };
   const pieceOf = (h) => {
     const still = G.generatePiece(h.index, seed, 'any', { animate: false });
     return { name: G.characterName(h.index, seed), id: seed + ':' + h.index, svg: h.p.svg, svgStatic: still.svg, traits: h.p.traits };
@@ -455,6 +455,11 @@
 
   function win() {
     exitFull();
+    if (fun) { // replay for fun: nothing to pick, the application is already in
+      const b = end('<p class="big">All 3 tiers cleared!</p><p class="muted">Just for fun this time. Your application is unchanged.</p><button class="btn primary" type="button">Play again</button>');
+      b.querySelector('button').onclick = () => startTier(0);
+      return;
+    }
     const left = Math.round((battery / T().battery) * 100);
     const b = end('<p class="big"></p><p class="muted">Tap the one that comes home with you. It opens your whitelist application.</p><div class="gk-pick"></div>');
     b.querySelector('.big').textContent = 'All 3 tiers cleared! Last 8 caught with ' + left + '% battery left';
@@ -534,5 +539,6 @@
   }
 
   WL.onReplay = startHunt;
+  WL.playForFun = () => { fun = true; startHunt(); };
   requestAnimationFrame(() => { startHunt(); requestAnimationFrame(frame); });
 })();
