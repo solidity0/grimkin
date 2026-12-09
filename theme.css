@@ -76,3 +76,4 @@ input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 16px #9dff3
 /* music: a slime-green glowing crypt button */
 .top .mu-btn{border:2px solid var(--accent);border-radius:14px 4px 14px 4px;font:400 18px/1 Creepster,cursive;letter-spacing:.06em;color:var(--accent);background:#140f1f;text-shadow:0 0 8px #9dff3a88;opacity:1}
 .top .mu-btn.on{background:#9dff3a;color:#0b0812;text-shadow:none;box-shadow:0 0 16px #9dff3a88}
+.top .mu-btn{--mu-slash-bg:#140f1f}
