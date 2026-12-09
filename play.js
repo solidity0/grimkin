@@ -470,9 +470,12 @@
     b.querySelector('button').onclick = () => go(b);
   }
 
-  function lose() {
-    sfx('powerdown', { vol: 0.2 });
-    if (!fun && tier === 1 && (caught.size === 5 || caught.size === 6)) t2fails++; // a dead battery while going for the 6th or 7th
+  function lose(restored) {
+    if (!restored) {
+      sfx('powerdown', { vol: 0.2 });
+      if (!fun && tier === 1 && (caught.size === 5 || caught.size === 6)) t2fails++; // a dead battery while going for the 6th or 7th
+      battery = 0; save(); // a dead battery (or game over) survives a reload
+    }
     playing = false; pt = null; showPt(null); hud();
     if (cell >= BATTERIES) { // all three batteries gone: game over for this tier (earlier tiers stay caught)
       exitFull();
@@ -545,7 +548,10 @@
     }
     if (saved) { // put back what was already caught, and the battery as it was
       for (const k of kins) if (saved.caught.includes(k.index)) { k.got = true; caught.add(k.index); k.ring.remove(); k.el.classList.add('got'); dark.after(k.el); }
-      cell = Math.min(BATTERIES, saved.cell || 1); battery = saved.battery > 0 ? Math.min(P.battery, saved.battery) : P.battery; ease = saved.ease || 0;
+      cell = Math.min(BATTERIES, saved.cell || 1); ease = saved.ease || 0;
+      if (saved.battery > 0) battery = Math.min(P.battery, saved.battery);
+      else if (cell < BATTERIES) { cell++; battery = P.battery; } // died mid-swap: the next battery is in
+      else battery = 0; // game over: shown again below
     }
     hud(); if (unlocked) report(); save();
     let html;
@@ -602,6 +608,7 @@
   if (DEV && /[?&]gktest\b/.test(location.search)) {
     window.__gk = {
       tier: (i) => startTier(i),
+      drain: () => { battery = 1; },
       state: () => ({ tier, playing, caught: caught.size, crew: crew.map((h) => h.index), battery, cell, left: kins.filter((k) => !k.got).length,
         kins: kins.filter((k) => !k.got).map((k) => ({ x: k.x + k.size / 2, y: k.y + k.size / 2, hold: k.hold })) }),
       T: TIERS,
@@ -627,7 +634,8 @@
         const all = (g.caught || []).length >= COUNT;
         if (all && g.tier < TIERS.length - 1) resume(Object.assign({}, g, { tier: g.tier + 1, caught: [], cell: 1, battery: 0, ease: 0 })); // reloaded right after clearing a tier
         else resume(g);
-        if (all && g.tier === TIERS.length - 1) win(); // cleared it all but hadn't picked yet
+        if (battery <= 0) lose(true); // reloaded on the game-over card: it stays a game over
+        else if (all && g.tier === TIERS.length - 1) win(); // cleared it all but hadn't picked yet
         else if (!fun && tier === 1 && caught.size >= 7 && !picked) { unlocked = true; openApplication(); } // reloaded on the unlock card
         ok = true;
       } catch (e) { /* old or broken save */ }
