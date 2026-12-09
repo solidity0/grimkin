@@ -562,5 +562,6 @@
 
   WL.onReplay = startHunt;
   WL.playForFun = () => { fun = true; startHunt(); };
+  if (WL.addReplay) WL.addReplay(); // the sealed card may already be up (restored after a reload)
   requestAnimationFrame(() => { startHunt(); requestAnimationFrame(frame); });
 })();
