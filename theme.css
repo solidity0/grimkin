@@ -54,3 +54,22 @@ input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 16px #9dff3
 #pass .pass-tag{left:50%;top:0;transform:translateX(-50%) rotate(-2deg);padding:8px 16px;font:400 22px/1 Creepster,cursive;letter-spacing:.06em;color:#e6ffc8;
   border:2px solid var(--accent);border-radius:10px;background:#0c0716;text-shadow:0 0 6px var(--accent),0 0 14px var(--accent);box-shadow:0 0 14px var(--accent),inset 0 0 10px #9dff3a44;animation:neon 4s infinite}
 @keyframes neon{0%,18%,22%,60%,100%{opacity:1}20%,61%{opacity:.45}}
+/* ---- Discord, haunted style: a glowing tombstone and slime-neon buttons ---- */
+.dc-top{background:#0c0716;color:#e6ffc8;border:2px solid var(--accent);box-shadow:0 0 12px var(--accent),inset 0 0 8px #9dff3a44;text-shadow:0 0 6px var(--accent);font:400 18px/1 Creepster,cursive;letter-spacing:.06em}
+.dc-top img{box-shadow:0 0 0 2px var(--accent)}
+/* the card is a tombstone */
+#me .me-card{grid-template-columns:1fr;justify-items:center;text-align:center;max-width:400px;padding:34px 24px 22px;border-radius:200px 200px 14px 14px;
+  background:linear-gradient(#3a3548,#1f1b2b);border:2px solid #5a5370;box-shadow:inset 0 6px 0 #ffffff14,0 0 40px -8px #c04bff88}
+#me .me-card::before{content:'R.I.P.';font:400 18px/1 Creepster,cursive;letter-spacing:.3em;color:#8a83a3}
+#me .me-av{grid-row:auto;width:84px;height:84px;filter:grayscale(.6) hue-rotate(60deg) brightness(1.1);box-shadow:0 0 0 3px #1f1b2b,0 0 0 5px var(--accent),0 0 26px var(--accent)}
+#me .me-who{justify-content:center}#me .me-who b{font:400 30px/1 Creepster,cursive;color:var(--accent);text-shadow:0 0 10px var(--accent)}
+#me .me-status{border:0;border-radius:12px;background:#0c0716;text-align:center;box-shadow:inset 0 0 14px #0009}
+#me .me-status b{font:400 24px/1.1 Creepster,cursive;letter-spacing:.04em;text-shadow:0 0 8px currentColor;animation:neon 4s infinite}
+#me .me-status.none,#me .me-status.good{color:var(--accent)}#me .me-status.wait{color:#c04bff}
+#me .me-steps li{border-color:#c04bff44;background:#0c0716}
+#me .me-steps li.ok{border-color:var(--accent);box-shadow:0 0 10px #9dff3a44}
+#me .me-steps li::before{content:'\2020  '}#me .me-steps li.ok::before{content:'\2620  ';color:var(--accent)}
+.dc-btn{background:var(--accent);color:#0c0716;border-radius:16px 16px 22px 10px;box-shadow:0 0 22px var(--accent),inset 0 -6px 0 #0003;font:400 22px/1 Creepster,cursive;letter-spacing:.06em}
+.dc-btn:hover{filter:brightness(1.15)}.dc-btn svg{color:#0c0716}
+.dc-field.on{border:2px solid var(--accent);border-radius:999px;background:#0c0716;box-shadow:0 0 16px #9dff3a55}
+.dc-field.on img{box-shadow:0 0 0 2px var(--accent)}.dc-field.on b{font:400 22px/1 Creepster,cursive;color:var(--accent)}
