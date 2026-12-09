@@ -40,7 +40,7 @@
   const coarse = matchMedia('(hover: none) and (pointer: coarse)').matches && !matchMedia('(any-hover: hover)').matches
     && Math.min(screen.width, screen.height) < 900;
   let crew = [], caught = new Set(), tier = 0, kins = [], bats = [], rats = [], pt = null, prevPt = null, bv = { x: 0, y: 0 };
-  let tierMs = 0, lastCatchMs = 0, ease = 0, unlocked = false, picked = false, fun = false;
+  let tierMs = 0, lastCatchMs = 0, ease = 0, unlocked = false, picked = false, fun = false, t2fails = 0;
   let playing = false, battery = 0, last = 0, cell = 1, boost = null, boosts = 0, next = 1 + (rnd() % 5000);
   const T = () => TIERS[tier];
   // on the last battery of a tier, spare cells turn up in the dark: at 50% charge and at 20%. Shine on one to grab +25%
@@ -260,6 +260,9 @@
     // Tier 2: the first 5 stay at plain Tier 2 difficulty, then a sharp step up for the 6th and 7th (7 opens the application)
     if (tier === 1 && caught.size < 5) return P;
     if (tier === 1) {
+      // help for players stuck on the 6th/7th: after 4 failed tries, every further try is 3% easier (up to 30%)
+      const help = Math.min(0.3, Math.max(0, t2fails - 3) * 0.03);
+      if (help) P = Object.assign({}, P, { flee: P.flee * (1 - help), sneak: P.sneak * (1 - help), hold: P.hold * (1 - help), decay: P.decay * (1 - help), catchR: P.catchR * (1 + help / 2), predict: P.predict * (1 - help) });
       const x = Math.min(1, (caught.size - 4) / 2);
       P = Object.assign({}, P, {
         flee: P.flee * (1 + 0.4 * x), sneak: P.sneak * (1 + 0.35 * x), hold: P.hold * (1 + 0.25 * x), catchR: P.catchR * (1 - 0.1 * x),
@@ -467,6 +470,7 @@
 
   function lose() {
     sfx('powerdown', { vol: 0.2 });
+    if (!fun && tier === 1 && (caught.size === 5 || caught.size === 6)) t2fails++; // a dead battery while going for the 6th or 7th
     playing = false; pt = null; showPt(null); hud();
     if (cell >= BATTERIES) { // all three batteries gone: game over for this tier (earlier tiers stay caught)
       exitFull();
@@ -564,12 +568,12 @@
   // ---- the run is saved in the browser (and to the Discord account once logged in), so a reload carries on where it was
   function save() {
     if (fun || !WL.saveGame || !crew.length) return;
-    WL.saveGame({ seed, crew: crew.map((h) => h.index), tier, caught: [...caught], cell, battery: Math.max(0, Math.round(battery)), unlocked: picked, ease });
+    WL.saveGame({ seed, crew: crew.map((h) => h.index), tier, caught: [...caught], cell, battery: Math.max(0, Math.round(battery)), unlocked: picked, ease, t2fails });
   }
   addEventListener('pagehide', save);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
   function resume(g) {
-    seed = g.seed; unlocked = picked = !!g.unlocked;
+    seed = g.seed; unlocked = picked = !!g.unlocked; t2fails = g.t2fails || 0;
     crew = g.crew.map((index) => ({ index, p: G.generatePiece(index, seed, 'any', { animate: true }) }));
     startTier(g.tier, false, g);
   }
