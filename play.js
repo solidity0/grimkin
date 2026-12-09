@@ -5,15 +5,15 @@
 (function () {
   const G = window.ChibiGen, { stage, el, svgUrl, done, rnd, toast } = WL;
   const seed = rnd() % 1000000;
-  const COUNT = 7, R = 66, BATTERY = 55000, BATS = 14;
+  const COUNT = 7, R = 66, BATTERY = 70000, BATS = 14;
   // 3 batteries per hunt: when one dies you wait 10 s for the next and keep your catches; the third dead battery starts the hunt over
   const BATTERIES = 3, SWAP = 10000;
   // difficulty climbs with every catch (0 at the start, 1 on the last one)
-  const lvl = () => found / (COUNT - 1), HOLD = () => 1200 + 900 * lvl(), SPD = () => 1.3 + 1.3 * lvl(), SENSE = () => R * (2.4 + 1.2 * lvl());
+  const lvl = () => found / (COUNT - 1), HOLD = () => 900 + 800 * lvl(), SPD = () => 1.05 + 1.1 * lvl(), SENSE = () => R * (2 + 1 * lvl());
   const sfx = (n, o) => { if (window.WLMusic) WLMusic.sfx(n, o); };
   let next = 1 + (rnd() % 5000), kins = [], rats = [], found = 0, pt = null, playing = false, battery = BATTERY, last = 0, cell = 1, boost = null, boosts = 0;
   // on the last battery, spare cells turn up in the dark: one at 50% charge and one at 20%. Shine on one to grab +25%
-  const BOOST_AT = [0.35], BOOST = 0.2;
+  const BOOST_AT = [0.5, 0.2], BOOST = 0.25;
 
   // the real generator, but each GRIMKIN is the richest of 24 rolls: rare traits, horns, backdrops, scars and the scary vibe score
   // higher, and an accessory already in the set scores lower so the crew looks varied
@@ -45,6 +45,8 @@
     .gk-flier{position:absolute;left:0;top:0;width:54px;height:30px;margin:-15px 0 0 -27px;pointer-events:none;will-change:transform}
     .gk-flier svg{width:100%;height:100%;overflow:visible}
     .gk-flier .w,.gk-flier .bd{opacity:.32}
+    .gk-flier svg{animation:bathover 2.6s ease-in-out infinite}
+    @keyframes bathover{50%{transform:translate(3px,-5px)}}
     .gk-flier .w{transform-box:fill-box;animation:batflap .2s ease-in-out infinite alternate}
     .gk-flier .wl{transform-origin:100% 30%}.gk-flier .wr{transform-origin:0 30%}
     .gk-flier.fly .w{animation-duration:.07s}
@@ -89,10 +91,13 @@
     scene.style.setProperty('--x', x + 'px'); scene.style.setProperty('--y', y + 'px');
     return { x, y };
   }
-  scene.addEventListener('pointerdown', (e) => { pt = light(e); });
-  scene.addEventListener('pointermove', (e) => { pt = light(e); });
+  // on phones with the trackpad showing, touching the game itself just scrolls the page (the trackpad steers the light),
+  // so the site never gets stuck behind the game
+  const padSteers = (e) => e.pointerType !== 'mouse' && stage.classList.contains('gk-padded');
+  scene.addEventListener('pointerdown', (e) => { if (!padSteers(e)) pt = light(e); });
+  scene.addEventListener('pointermove', (e) => { if (!padSteers(e)) pt = light(e); });
   scene.addEventListener('pointerleave', () => { pt = null; scene.style.setProperty('--x', '-200px'); });
-  ['pointerup', 'pointercancel'].forEach((ev) => scene.addEventListener(ev, (e) => { if (e.pointerType !== 'mouse') { pt = null; scene.style.setProperty('--x', '-200px'); } }));
+  ['pointerup', 'pointercancel'].forEach((ev) => scene.addEventListener(ev, (e) => { if (e.pointerType !== 'mouse' && !padSteers(e)) { pt = null; scene.style.setProperty('--x', '-200px'); } }));
 
   const W = () => scene.clientWidth, H = () => scene.clientHeight;
 
@@ -112,8 +117,9 @@
       .gk-pad.on i{opacity:1}
       .gk-pad-mode{display:flex;justify-content:flex-end;margin-top:6px}
       .gk-pad-mode button{background:none;border:0;color:#bdb3d1;font:600 13px Fredoka,sans-serif;text-decoration:underline;cursor:pointer;padding:4px}
-      #stage.gk-padded{height:min(62svh,520px);min-height:300px}`));
-    const wrap = el('div', 'gk-pad-wrap', '<div class="gk-pad" role="application" aria-label="Trackpad: drag to move the flashlight"><span>Trackpad · drag here to move the flashlight</span><i></i></div>'
+      #stage.gk-padded{height:min(58svh,500px);min-height:300px}
+      #stage.gk-padded .gk{touch-action:pan-y}`));
+    const wrap = el('div', 'gk-pad-wrap', '<div class="gk-pad" role="application" aria-label="Trackpad: drag to move the flashlight"><span>Trackpad · drag here to move the flashlight<br><small>Swipe the game to scroll the page</small></span><i></i></div>'
       + '<div class="gk-pad-mode"><button type="button">Hide trackpad</button></div>');
     stage.after(wrap); stage.classList.add('gk-padded');
     const pad = wrap.querySelector('.gk-pad'), dot = pad.querySelector('i'), toggle = wrap.querySelector('button');
@@ -140,8 +146,6 @@
       const hide = !pad.hidden; pad.hidden = hide; stage.classList.toggle('gk-padded', !hide);
       toggle.textContent = hide ? 'Show trackpad' : 'Hide trackpad';
     };
-    // lifting a finger off the game itself would switch the light off; with the trackpad the light should stay put
-    scene.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse' && !pad.hidden) e.stopImmediatePropagation(); }, true);
   }
   const spot = (m) => ({ x: m + Math.random() * (W() - 2 * m), y: 50 + m * 0.5 + Math.random() * (H() - 90 - m * 1.5) });
 
@@ -176,14 +180,14 @@
         } else if (pt && Math.hypot(pt.x - cx, pt.y - cy) < sense) {
           if (!k.ran || t > k.ran) { sfx('patter', { vol: 0.08 }); k.ran = t + 900 + Math.random() * 500; } // tiptoeing away before you spot it
           // it senses the light coming: sneaks away from it, faster the closer the beam gets, before it's even spotted
-          k.hold = Math.max(0, k.hold - dt * 0.6);
+          k.hold = Math.max(0, k.hold - dt * 0.3);
           const ax = cx - pt.x, ay = cy - pt.y, d = Math.hypot(ax, ay) || 1, near = 1 - d / sense;
           if (!k.jink || t > k.jink) { k.side = Math.random() < 0.5 ? -1 : 1; k.jink = t + 400 + Math.random() * 500; }
           const sp = (0.035 + 0.08 * near) * spd;
           k.vx = (ax / d) * sp - (ay / d) * sp * 0.5 * k.side; k.vy = (ay / d) * sp + (ax / d) * sp * 0.5 * k.side;
           k.turn = t + 600; // after the scare it keeps creeping off before wandering again
         } else {
-          k.hold = Math.max(0, k.hold - dt * 0.6);
+          k.hold = Math.max(0, k.hold - dt * 0.3);
           // left alone it creeps about, sometimes freezing in the dark
           if (t > k.turn) { const a = Math.random() * 6.28, sp = Math.random() < 0.3 ? 0 : 0.06 * spd; k.vx = Math.cos(a) * sp; k.vy = Math.sin(a) * sp; k.turn = t + 1200 + Math.random() * 2000; }
         }
@@ -210,20 +214,11 @@
         toast('Battery boost +' + Math.round(BOOST * 100) + '%');
       }
       for (const r of rats) {
-        if (t > r.turn && t > r.cool) { // swoop about in lazy curves, faster as the night goes on
-          const a = Math.atan2(r.vy, r.vx) + (Math.random() - 0.5) * 2.2, sp = (0.05 + Math.random() * 0.05) * (1 + 0.6 * lvl());
-          r.vx = Math.cos(a) * sp; r.vy = Math.sin(a) * sp * 0.7; r.turn = t + 700 + Math.random() * 1300;
-          r.el.classList.remove('fly');
+        if (pt && Math.hypot(pt.x - r.x, pt.y - r.y) < R * 0.5) {
+          battery -= 2500; toast('Just a bat. Lost battery.'); sfx('squeak', { vol: 0.16 }); sfx('flap', { vol: 0.2 });
+          Object.assign(r, spot(30)); r.el.style.transform = `translate(${r.x}px,${r.y}px)`;
+          r.el.classList.add('fly'); clearTimeout(r.t); r.t = setTimeout(() => r.el.classList.remove('fly'), 800);
         }
-        if (pt && t > r.cool && Math.hypot(pt.x - r.x, pt.y - r.y) < R * 0.6) {
-          battery -= 4000; toast('Just a bat. Lost battery.'); sfx('squeak', { vol: 0.16 }); sfx('flap', { vol: 0.2 });
-          const ax = r.x - pt.x, ay = r.y - pt.y, d = Math.hypot(ax, ay) || 1;
-          r.vx = (ax / d) * 0.32; r.vy = (ay / d) * 0.32; r.cool = t + 900; r.turn = t + 900; r.el.classList.add('fly');
-        }
-        r.x += r.vx * dt; r.y += r.vy * dt;
-        if (r.x < 20 || r.x > W() - 20) { r.vx *= -1; r.x = Math.max(20, Math.min(W() - 20, r.x)); }
-        if (r.y < 50 || r.y > H() - 20) { r.vy *= -1; r.y = Math.max(50, Math.min(H() - 20, r.y)); }
-        r.el.style.transform = `translate(${r.x}px,${r.y}px) scaleX(${r.vx < 0 ? -1 : 1})`;
       }
     }
     requestAnimationFrame(frame);
@@ -292,11 +287,11 @@
     for (let i = 0; i < BATS; i++) {
       const s = spot(30), r = el('span', 'gk-flier', '<svg viewBox="-27 -15 54 30"><path class="w wl" fill="#3b2a5c" d="M-5 -3 C-12 -10 -20 -10 -27 -4 C-23 -3 -21 0 -21 3 C-18 0 -15 0 -13 3 C-11 0 -8 0 -6 3 Z"/><path class="w wr" fill="#3b2a5c" d="M5 -3 C12 -10 20 -10 27 -4 C23 -3 21 0 21 3 C18 0 15 0 13 3 C11 0 8 0 6 3 Z"/><path class="bd" fill="#2c1f45" d="M-4 -6 L-5 -12 L-2 -8 L2 -8 L5 -12 L4 -6 C6 -2 5 4 0 7 C-5 4 -6 -2 -4 -6 Z"/><circle class="e" cx="-2.1" cy="-4" r="1.9"/><circle class="e" cx="2.1" cy="-4" r="1.9"/><circle class="g" cx="-1.6" cy="-4.6" r=".55"/><circle class="g" cx="2.6" cy="-4.6" r=".55"/></svg>');
       r.querySelectorAll('.w').forEach((w) => { w.style.animationDelay = -(Math.random() * 0.2) + 's'; });
-      eyes.appendChild(r); const a = Math.random() * 6.28;
-      rats.push({ el: r, x: s.x, y: s.y, vx: Math.cos(a) * 0.06, vy: Math.sin(a) * 0.04, turn: 0, cool: 0 });
+      eyes.appendChild(r); r.style.transform = `translate(${s.x}px,${s.y}px)`;
+      rats.push({ el: r, x: s.x, y: s.y });
     }
     hud();
-    const b = end('<p class="big">Hunt after dark</p><p class="muted">Catch all ' + COUNT + '. Hold your light on each GRIMKIN until its ring fills. They run from the beam, and every catch makes the rest faster and jumpier.<br>Bats fly about in the dark: every one your light touches costs battery. You have ' + BATTERIES + ' batteries; each swap takes 10 seconds.</p><button class="btn primary" type="button">Switch on the flashlight</button>');
+    const b = end('<p class="big">Hunt after dark</p><p class="muted">Catch all ' + COUNT + '. Hold your light on each GRIMKIN until its ring fills. They run from the beam, and every catch makes the rest faster and jumpier.<br>Red eyes with wings are bats and cost battery. You have ' + BATTERIES + ' batteries; each swap takes 10 seconds.</p><button class="btn primary" type="button">Switch on the flashlight</button>');
     b.querySelector('button').onclick = () => { b.remove(); playing = true; sfx('click', { vol: 0.25 }); };
   }
   WL.onReplay = start;
