@@ -5,7 +5,7 @@
 (function () {
   const G = window.ChibiGen, { stage, el, svgUrl, done, rnd, toast } = WL;
   const seed = rnd() % 1000000;
-  const COUNT = 7, R = 66, BATTERY = 55000, BATS = 10;
+  const COUNT = 7, R = 66, BATTERY = 55000, BATS = 14;
   // 3 batteries per hunt: when one dies you wait 10 s for the next and keep your catches; the third dead battery starts the hunt over
   const BATTERIES = 3, SWAP = 10000;
   // difficulty climbs with every catch (0 at the start, 1 on the last one)
@@ -43,11 +43,12 @@
     .gk-kin.got{border-radius:14px;outline:3px solid var(--accent);box-shadow:0 0 30px var(--accent)}
     /* bats: a proper bat silhouette (pointed ears, scalloped wings) with glowing red eyes. They flap and fly about the block */
     .gk-flier{position:absolute;left:0;top:0;width:54px;height:30px;margin:-15px 0 0 -27px;pointer-events:none;will-change:transform}
-    .gk-flier svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 3px #9b6bff88)}
+    .gk-flier svg{width:100%;height:100%;overflow:visible}
+    .gk-flier .w,.gk-flier .bd{opacity:.32}
     .gk-flier .w{transform-box:fill-box;animation:batflap .2s ease-in-out infinite alternate}
     .gk-flier .wl{transform-origin:100% 30%}.gk-flier .wr{transform-origin:0 30%}
     .gk-flier.fly .w{animation-duration:.07s}
-    .gk-flier .e{fill:#ff2b2b;filter:drop-shadow(0 0 2px #ff2b2b)}
+    .gk-flier .e{fill:#ff1f1f}.gk-flier .g{fill:#fff}
     @keyframes batflap{from{transform:scaleY(1)}to{transform:scaleY(-.45)}}
     .gk-boost{position:absolute;width:34px;height:18px;margin:-9px 0 0 -17px;border:3px solid #b6ff3b;border-radius:4px;pointer-events:none;box-shadow:0 0 14px #b6ff3b,inset 0 0 8px #b6ff3b88;animation:bpulse 1s ease-in-out infinite}
     .gk-boost::before{content:'';position:absolute;right:-7px;top:3px;width:4px;height:6px;background:#b6ff3b}
@@ -289,7 +290,7 @@
       kins.push({ el: k, ring, index, p, got: false, hold: 0, x: s.x, y: s.y, vx: 0, vy: 0, turn: 0 });
     }
     for (let i = 0; i < BATS; i++) {
-      const s = spot(30), r = el('span', 'gk-flier', '<svg viewBox="-27 -15 54 30"><path class="w wl" fill="#3b2a5c" d="M-5 -3 C-12 -10 -20 -10 -27 -4 C-23 -3 -21 0 -21 3 C-18 0 -15 0 -13 3 C-11 0 -8 0 -6 3 Z"/><path class="w wr" fill="#3b2a5c" d="M5 -3 C12 -10 20 -10 27 -4 C23 -3 21 0 21 3 C18 0 15 0 13 3 C11 0 8 0 6 3 Z"/><path fill="#2c1f45" d="M-4 -6 L-5 -12 L-2 -8 L2 -8 L5 -12 L4 -6 C6 -2 5 4 0 7 C-5 4 -6 -2 -4 -6 Z"/><circle class="e" cx="-2" cy="-4" r="1.6"/><circle class="e" cx="2" cy="-4" r="1.6"/></svg>');
+      const s = spot(30), r = el('span', 'gk-flier', '<svg viewBox="-27 -15 54 30"><path class="w wl" fill="#3b2a5c" d="M-5 -3 C-12 -10 -20 -10 -27 -4 C-23 -3 -21 0 -21 3 C-18 0 -15 0 -13 3 C-11 0 -8 0 -6 3 Z"/><path class="w wr" fill="#3b2a5c" d="M5 -3 C12 -10 20 -10 27 -4 C23 -3 21 0 21 3 C18 0 15 0 13 3 C11 0 8 0 6 3 Z"/><path class="bd" fill="#2c1f45" d="M-4 -6 L-5 -12 L-2 -8 L2 -8 L5 -12 L4 -6 C6 -2 5 4 0 7 C-5 4 -6 -2 -4 -6 Z"/><circle class="e" cx="-2.1" cy="-4" r="1.9"/><circle class="e" cx="2.1" cy="-4" r="1.9"/><circle class="g" cx="-1.6" cy="-4.6" r=".55"/><circle class="g" cx="2.6" cy="-4.6" r=".55"/></svg>');
       r.querySelectorAll('.w').forEach((w) => { w.style.animationDelay = -(Math.random() * 0.2) + 's'; });
       eyes.appendChild(r); const a = Math.random() * 6.28;
       rats.push({ el: r, x: s.x, y: s.y, vx: Math.cos(a) * 0.06, vy: Math.sin(a) * 0.04, turn: 0, cool: 0 });
