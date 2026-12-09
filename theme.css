@@ -6,7 +6,7 @@ body{background:#0b0812;color:#e9e3f5;font:17px/1.55 Fredoka,system-ui,sans-seri
   background-image:radial-gradient(circle at calc(100% - max(60px,9vw)) 150px,#fff8d6 0 34px,#fff8d633 36px,transparent 90px),linear-gradient(#140c22,#0b0812 40%,#07060b);
   background-size:100% 320px,100% 100%;background-repeat:no-repeat}
 @media (max-width:600px){
-  body{background-image:radial-gradient(circle at calc(100% - 38px) 168px,#fff8d6 0 20px,#fff8d633 22px,transparent 56px),linear-gradient(#140c22,#0b0812 40%,#07060b)}
+  body{background-image:radial-gradient(circle at calc(100% - 34px) 118px,#fff8d6 0 20px,#fff8d633 22px,transparent 56px),linear-gradient(#140c22,#0b0812 40%,#07060b)}
 }
 a{color:var(--accent)}
 .top{background:#0b0812cc;border-bottom:1px solid #c04bff33}
@@ -97,7 +97,8 @@ input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 16px #9dff3
 @media(max-width:780px){.hero .steps li{justify-content:flex-start;text-align:left}}
 
 #play h2{text-align:center}
-#play-hint{text-align:justify;text-align-last:left;-webkit-hyphens:auto;hyphens:auto}
-#play-hint .ph{display:block;margin:0 0 .7em}
+#play-hint .ph{display:block;margin:0 0 .35em}
 #play-hint .ph:last-child{margin-bottom:0}
 #play-hint b{color:var(--accent,#9dff3a)}
+#play-hint{font-size:15px;line-height:1.4}
+@media (max-width:600px){#play-hint{font-size:14px;line-height:1.35}#play h2{margin-bottom:.3em}}
