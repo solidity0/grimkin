@@ -11,6 +11,7 @@
   // difficulty climbs with every catch (0 at the start, 1 on the last one)
   const lvl = () => found / (COUNT - 1), HOLD = () => 900 + 800 * lvl(), SPD = () => 1.05 + 1.1 * lvl(), SENSE = () => R * (2 + 1 * lvl());
   const sfx = (n, o) => { if (window.WLMusic) WLMusic.sfx(n, o); };
+  let onPlay = () => {}; // phones: brings the game and trackpad into view together
   let next = 1 + (rnd() % 5000), kins = [], rats = [], found = 0, pt = null, playing = false, battery = BATTERY, last = 0, cell = 1, boost = null, boosts = 0;
   // on the last battery, spare cells turn up in the dark: one at 50% charge and one at 20%. Shine on one to grab +25%
   const BOOST_AT = [0.5, 0.2], BOOST = 0.25;
@@ -105,8 +106,8 @@
   // It moves the light relative to where it is (like a laptop trackpad), and the light stays where you leave it.
   if (matchMedia('(pointer:coarse)').matches) {
     document.head.appendChild(el('style', null, `
-      .gk-pad-wrap{margin-top:12px}
-      .gk-pad{position:relative;height:150px;border-radius:22px;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;
+      .gk-pad-wrap{margin-top:10px}
+      .gk-pad{position:relative;height:118px;border-radius:22px;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;
         background:radial-gradient(circle at 50% 50%,#1d1630,#0d0a16 75%);border:2px solid #c04bff55;box-shadow:inset 0 0 30px #000,0 0 18px #c04bff22}
       .gk-pad::before{content:'';position:absolute;inset:12px;border-radius:14px;background-image:radial-gradient(#ffffff14 1px,transparent 1.5px);background-size:16px 16px}
       .gk-pad.on{border-color:#9dff3a99;box-shadow:inset 0 0 30px #000,0 0 22px #9dff3a44}
@@ -117,11 +118,19 @@
       .gk-pad.on i{opacity:1}
       .gk-pad-mode{display:flex;justify-content:flex-end;margin-top:6px}
       .gk-pad-mode button{background:none;border:0;color:#bdb3d1;font:600 13px Fredoka,sans-serif;text-decoration:underline;cursor:pointer;padding:4px}
-      #stage.gk-padded{height:min(58svh,500px);min-height:300px}
+      #stage.gk-padded{height:clamp(250px,calc(100svh - 250px),500px);min-height:0}
       #stage.gk-padded .gk{touch-action:pan-y}`));
     const wrap = el('div', 'gk-pad-wrap', '<div class="gk-pad" role="application" aria-label="Trackpad: drag to move the flashlight"><span>Trackpad · drag here to move the flashlight<br><small>Swipe the game to scroll the page</small></span><i></i></div>'
       + '<div class="gk-pad-mode"><button type="button">Hide trackpad</button></div>');
     stage.after(wrap); stage.classList.add('gk-padded');
+    // on start, scroll so the game sits just under the top bar with the trackpad right below it
+    onPlay = () => {
+      const bar = document.querySelector('.top'), top = stage.getBoundingClientRect().top + scrollY - (bar ? bar.offsetHeight : 0) - 8;
+      window.scrollTo({ top, behavior: 'instant' });
+    };
+    // once the hunt is over (picking a GRIMKIN, or the sealed crypt) the trackpad isn't needed, so it goes away
+    const padNeeded = () => { wrap.hidden = !!stage.querySelector('.stage-done, .gk-pick'); };
+    new MutationObserver(padNeeded).observe(stage, { childList: true, subtree: true }); padNeeded();
     const pad = wrap.querySelector('.gk-pad'), dot = pad.querySelector('i'), toggle = wrap.querySelector('button');
     const SPEED = 1.7;
     let last0 = null;
@@ -253,7 +262,7 @@
       cell++; battery = BATTERY; hud();
       wait.remove(); b.querySelector('.muted').textContent = 'Battery ' + cell + ' of ' + BATTERIES + ' is in. ' + (COUNT - found) + ' still out there.';
       const go = el('button', 'btn primary', 'Switch it on'); go.type = 'button'; b.appendChild(go);
-      go.onclick = () => { b.remove(); playing = true; sfx('click', { vol: 0.25 }); };
+      go.onclick = () => { b.remove(); playing = true; sfx('click', { vol: 0.25 }); onPlay(); };
     }, 200);
   }
 
@@ -292,7 +301,7 @@
     }
     hud();
     const b = end('<p class="big">Hunt after dark</p><p class="muted">Catch all ' + COUNT + '. Hold your light on each GRIMKIN until its ring fills. They run from the beam, and every catch makes the rest faster and jumpier.<br>Red eyes with wings are bats and cost battery. You have ' + BATTERIES + ' batteries; each swap takes 10 seconds.</p><button class="btn primary" type="button">Switch on the flashlight</button>');
-    b.querySelector('button').onclick = () => { b.remove(); playing = true; sfx('click', { vol: 0.25 }); };
+    b.querySelector('button').onclick = () => { b.remove(); playing = true; sfx('click', { vol: 0.25 }); onPlay(); };
   }
   WL.onReplay = start;
   requestAnimationFrame(() => { start(); requestAnimationFrame(frame); });
