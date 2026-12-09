@@ -498,6 +498,7 @@
   function win() {
     exitFull();
     if (fun) { // replay for fun: nothing to pick, the application is already in
+      localStorage.removeItem(FUN_KEY);
       const b = end('<p class="big">All 3 tiers cleared!</p><p class="muted">Just for fun this time. Your application is unchanged.</p><button class="btn primary" type="button">Play again</button>');
       b.querySelector('button').onclick = () => startTier(0);
       return;
@@ -566,8 +567,14 @@
 
   // a whole hunt: picks the 8 GRIMKIN once (each a different character, no repeats) and starts at Tier 1
   // ---- the run is saved in the browser (and to the Discord account once logged in), so a reload carries on where it was
+  const FUN_KEY = 'wl-grimkin-fun';
   function save() {
-    if (fun || !WL.saveGame || !crew.length) return;
+    if (!crew.length) return;
+    if (fun) {
+      try { localStorage.setItem(FUN_KEY, JSON.stringify({ seed, crew: crew.map((h) => h.index), tier, caught: [...caught], cell, battery: Math.max(0, Math.round(battery)), ease, t2fails, unlocked: true })); } catch (e) { /* storage full */ }
+      return;
+    }
+    if (!WL.saveGame) return;
     WL.saveGame({ seed, crew: crew.map((h) => h.index), tier, caught: [...caught], cell, battery: Math.max(0, Math.round(battery)), unlocked: picked, ease, t2fails });
   }
   addEventListener('pagehide', save);
@@ -604,18 +611,24 @@
   WL.playForFun = () => { fun = true; startHunt(); };
   if (WL.addReplay) WL.addReplay(); // the sealed card may already be up (restored after a reload)
   requestAnimationFrame(() => {
-    const g = WL.savedGame && WL.savedGame();
+    let g = WL.savedGame && WL.savedGame();
     let ok = false;
+    if (WL.locked) { // passed already: carry on a for-fun run if one was going
+      g = null;
+      try { g = JSON.parse(localStorage.getItem(FUN_KEY) || 'null'); } catch (e) { /* broken save */ }
+      if (g && WL.unseal) { WL.unseal(); fun = true; } else g = null;
+    }
     if (g && !WL.locked && Array.isArray(g.crew) && g.crew.length === COUNT && TIERS[g.tier]) {
       try {
         const all = (g.caught || []).length >= COUNT;
         if (all && g.tier < TIERS.length - 1) resume(Object.assign({}, g, { tier: g.tier + 1, caught: [], cell: 1, battery: 0, ease: 0 })); // reloaded right after clearing a tier
         else resume(g);
         if (all && g.tier === TIERS.length - 1) win(); // cleared it all but hadn't picked yet
-        else if (tier === 1 && caught.size >= 7 && !picked) { unlocked = true; openApplication(); } // reloaded on the unlock card
+        else if (!fun && tier === 1 && caught.size >= 7 && !picked) { unlocked = true; openApplication(); } // reloaded on the unlock card
         ok = true;
       } catch (e) { /* old or broken save */ }
     }
+    if (!ok && fun) localStorage.removeItem(FUN_KEY); // broken fun save: start a fresh for-fun run
     if (!ok) startHunt();
     requestAnimationFrame(frame);
   });
