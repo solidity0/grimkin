@@ -370,7 +370,8 @@
   function go(b) { b.remove(); enterFull(); playing = true; sfx('click', { vol: 0.25 }); }
 
   function pause() {
-    if (!playing) return;
+    // on a card between rounds (battery swap, tier cleared) Pause just steps out of full screen; the card's button brings you back
+    if (!playing) { exitFull(); return; }
     playing = false; pt = null; showPt(null); exitFull(); hud();
     const b = end('<p class="big">Paused</p><p class="muted"></p><button class="btn primary" type="button">Resume the hunt</button>');
     b.querySelector('.muted').textContent = 'Tier ' + (tier + 1) + ' · ' + T().name + '. Caught ' + caught.size + ' of ' + COUNT + '.';
