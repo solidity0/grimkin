@@ -10,7 +10,7 @@
    Phones: the hunt goes full screen with the trackpad fixed underneath; drag on the trackpad to aim the flashlight. */
 (function () {
   const G = window.ChibiGen, { stage, el, svgUrl, done, rnd, toast } = WL;
-  const seed = rnd() % 1000000;
+  let seed = rnd() % 1000000;
   const R = 66, COUNT = 8, BATS = 13, BATTERIES = 3, SWAP = 8000;
   const rand = (a, b) => a + Math.random() * (b - a);
   // ---- the three tiers. Speeds are px per ms on a ~480px scene (scaled to the scene's size), times in ms.
@@ -40,7 +40,7 @@
   const coarse = matchMedia('(hover: none) and (pointer: coarse)').matches && !matchMedia('(any-hover: hover)').matches
     && Math.min(screen.width, screen.height) < 900;
   let crew = [], caught = new Set(), tier = 0, kins = [], bats = [], rats = [], pt = null, prevPt = null, bv = { x: 0, y: 0 };
-  let tierMs = 0, lastCatchMs = 0, ease = 0, unlocked = false, fun = false;
+  let tierMs = 0, lastCatchMs = 0, ease = 0, unlocked = false, picked = false, fun = false;
   let playing = false, battery = 0, last = 0, cell = 1, boost = null, boosts = 0, next = 1 + (rnd() % 5000);
   const T = () => TIERS[tier];
   // on the last battery of a tier, spare cells turn up in the dark: at 50% charge and at 20%. Shine on one to grab +25%
@@ -400,7 +400,7 @@
     k.got = true; caught.add(k.index); k.ring.remove(); k.el.classList.add('got');
     dark.after(k.el); // caught ones stay lit above the dark
     lastCatchMs = tierMs;
-    hud(); report();
+    hud(); report(); save();
     const left = kins.filter((x) => !x.got).length;
     if (!fun && tier === 1 && caught.size === 7 && !unlocked && left) { unlocked = true; openApplication(); return; }
     if (left) { toast(left + ' left. The rest are spooked: harder now.'); return; }
@@ -408,7 +408,9 @@
     setTimeout(tier < TIERS.length - 1 ? () => startTier(tier + 1) : win, 700);
   }
 
-  const report = () => { if (!fun && WL.progress) WL.progress('Tier ' + (tier + 1) + ' · ' + T().name + ' · ' + caught.size + ' of ' + COUNT + ' caught'); };
+  // applying before Tier 3 is cleared (the Tier 2 unlock) is first come, first served, with a 70% chance to mint at GTD
+  const FCFS = 'FCFS spot · 70% chance to mint at GTD';
+  const report = () => { if (!fun && WL.progress) WL.progress('Tier ' + (tier + 1) + ' · ' + T().name + ' · ' + caught.size + ' of ' + COUNT + ' caught · ' + FCFS); };
   const pieceOf = (h) => {
     const still = G.generatePiece(h.index, seed, 'any', { animate: false });
     return { name: G.characterName(h.index, seed), id: seed + ':' + h.index, svg: h.p.svg, svgStatic: still.svg, traits: h.p.traits };
@@ -416,13 +418,13 @@
   // Tier 2 with 7 caught: the application opens. Pick one of the caught ones, then keep hunting or go apply
   function openApplication() {
     playing = false; pt = null; showPt(null); exitFull(); hud(); sfx('charge', { vol: 0.16 });
-    const b = end('<p class="big">Application unlocked!</p><p class="muted">7 caught in Tier 2. Tap the GRIMKIN that comes home with you. You can apply now or keep hunting.</p><div class="gk-pick"></div>');
+    const b = end('<p class="big">Application unlocked!</p><p class="muted">7 caught in Tier 2. Applying from Tier 2 is first come, first served, with a 70% chance to mint at GTD. Tap the GRIMKIN that comes home with you, then apply now or keep hunting.</p><div class="gk-pick"></div>');
     const pick = b.querySelector('.gk-pick');
     crew.filter((h) => caught.has(h.index)).forEach((h) => {
       const btn = el('button'); btn.type = 'button'; btn.setAttribute('aria-label', G.characterName(h.index, seed));
       const img = el('img'); img.alt = ''; img.src = svgUrl(h.p.svg); btn.appendChild(img);
       btn.onclick = () => {
-        done(pieceOf(h), { keepPlaying: true }); report();
+        picked = true; done(pieceOf(h), { keepPlaying: true }); report(); save();
         b.querySelector('.muted').textContent = G.characterName(h.index, seed) + ' is yours and your application is open below the game. Your form shows your tier and catches as you go.';
         pick.remove();
         const keep = el('button', 'btn primary', 'Keep hunting'); keep.type = 'button'; keep.onclick = () => go(b);
@@ -469,7 +471,7 @@
       wait.textContent = s + 's';
       if (s > 0) return;
       clearInterval(tick);
-      cell++; battery = T().battery; boost = null; boosts = 0; hud();
+      cell++; battery = T().battery; boost = null; boosts = 0; hud(); save();
       wait.remove(); b.querySelector('.muted').textContent = 'Battery ' + cell + ' of ' + BATTERIES + ' is in. ' + kins.filter((x) => !x.got).length + ' still out there in Tier ' + (tier + 1) + '.';
       const g = el('button', 'btn primary', 'Switch it on'); g.type = 'button'; b.appendChild(g);
       g.onclick = () => go(b);
@@ -499,7 +501,7 @@
   const RAT_SVG = '<svg viewBox="-23 -10 46 20"><path class="bd" fill="#2c2433" d="M-14 4 C-14 -3 -6 -6 2 -5 C8 -5 12 -3 15 0 C17 1 17 3 15 4 Z"/><path class="bd" fill="#2c2433" d="M9 -6 a3 3 0 1 1 1 4 Z"/><path class="bd" fill="none" stroke="#2c2433" stroke-width="1.4" d="M-14 3 C-19 2 -21 6 -23 3"/><circle class="e" cx="12.2" cy="-1.2" r="1.7"/><circle class="g" cx="12.7" cy="-1.7" r=".5"/></svg>';
 
   // one tier: its share of the 8 GRIMKIN, a fresh set of batteries, bats and rats
-  function startTier(i, retry) {
+  function startTier(i, retry, saved) {
     tier = i; playing = false; pt = null; showPt(null);
     scene.querySelectorAll('.gk-end, .gk-kin').forEach((n) => n.remove()); eyes.innerHTML = '';
     const P = T(), mine = crew; // every tier is a hunt for all 8
@@ -521,9 +523,16 @@
       const r = el('span', 'gk-rat', RAT_SVG); eyes.appendChild(r);
       rats.push({ el: r, x: rand(20, W() - 20), y: rand(H() * 0.6, H() - 18), vx: 0, turn: 0, cool: 0 });
     }
-    hud(); if (unlocked) report();
+    if (saved) { // put back what was already caught, and the battery as it was
+      for (const k of kins) if (saved.caught.includes(k.index)) { k.got = true; caught.add(k.index); k.ring.remove(); k.el.classList.add('got'); dark.after(k.el); }
+      cell = Math.min(BATTERIES, saved.cell || 1); battery = saved.battery > 0 ? Math.min(P.battery, saved.battery) : P.battery; ease = saved.ease || 0;
+    }
+    hud(); if (unlocked) report(); save();
     let html;
-    if (i === 0 && !retry) {
+    if (saved) {
+      html = '<p class="big">Welcome back</p>' + tierList(i) + '<p class="muted">Tier ' + (i + 1) + ' · ' + P.name + '. Caught ' + caught.size + ' of ' + COUNT
+        + ', battery ' + cell + ' of ' + BATTERIES + '. Pick up where you left off.</p><button class="btn primary" type="button">Carry on hunting</button>';
+    } else if (i === 0 && !retry) {
       html = '<p class="big">Hunt after dark</p>' + tierList(0) + '<p class="muted">Eight GRIMKIN are loose. Catch all 8 in each of three tiers; every tier they get much harder to catch. Hold your light on each until its ring fills. '
         + 'Red eyes with wings are bats and red eyes on the ground are rats: both cost battery. Each tier gets ' + BATTERIES + ' batteries. '
         + (coarse ? 'The hunt fills your screen: drag on the trackpad underneath to aim.' : '') + '</p>'
@@ -539,6 +548,19 @@
   }
 
   // a whole hunt: picks the 8 GRIMKIN once (each a different character, no repeats) and starts at Tier 1
+  // ---- the run is saved in the browser (and to the Discord account once logged in), so a reload carries on where it was
+  function save() {
+    if (fun || !WL.saveGame || !crew.length) return;
+    WL.saveGame({ seed, crew: crew.map((h) => h.index), tier, caught: [...caught], cell, battery: Math.max(0, Math.round(battery)), unlocked: picked, ease });
+  }
+  addEventListener('pagehide', save);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
+  function resume(g) {
+    seed = g.seed; unlocked = picked = !!g.unlocked;
+    crew = g.crew.map((index) => ({ index, p: G.generatePiece(index, seed, 'any', { animate: true }) }));
+    startTier(g.tier, false, g);
+  }
+
   function startHunt() {
     exitFull();
     caught = new Set(); crew = [];
@@ -564,5 +586,20 @@
   WL.onReplay = startHunt;
   WL.playForFun = () => { fun = true; startHunt(); };
   if (WL.addReplay) WL.addReplay(); // the sealed card may already be up (restored after a reload)
-  requestAnimationFrame(() => { startHunt(); requestAnimationFrame(frame); });
+  requestAnimationFrame(() => {
+    const g = WL.savedGame && WL.savedGame();
+    let ok = false;
+    if (g && !WL.locked && Array.isArray(g.crew) && g.crew.length === COUNT && TIERS[g.tier]) {
+      try {
+        const all = (g.caught || []).length >= COUNT;
+        if (all && g.tier < TIERS.length - 1) resume(Object.assign({}, g, { tier: g.tier + 1, caught: [], cell: 1, battery: 0, ease: 0 })); // reloaded right after clearing a tier
+        else resume(g);
+        if (all && g.tier === TIERS.length - 1) win(); // cleared it all but hadn't picked yet
+        else if (tier === 1 && caught.size >= 7 && !picked) { unlocked = true; openApplication(); } // reloaded on the unlock card
+        ok = true;
+      } catch (e) { /* old or broken save */ }
+    }
+    if (!ok) startHunt();
+    requestAnimationFrame(frame);
+  });
 })();
