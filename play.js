@@ -14,6 +14,21 @@
   // on the last battery, spare cells turn up in the dark: one at 50% charge and one at 20%. Shine on one to grab +25%
   const BOOST_AT = [0.5, 0.2], BOOST = 0.25;
 
+  // the real generator, but each GRIMKIN is the richest of 24 rolls: rare traits, horns, backdrops, scars and the scary vibe score
+  // higher, and an accessory already in the set scores lower so the crew looks varied
+  function richest(from, seed, used) {
+    let best = from, top = -1;
+    for (let i = from; i < from + 24; i++) {
+      const p = G.generatePiece(i, seed, 'any', {}), t = p.traits;
+      let s = 0; for (const r of Object.values(p.rarity)) s += r === 'rare' ? 3 : r === 'uncommon' ? 1 : 0;
+      if (t.accessory !== 'none') s += 2; if (/horns/.test(t.accessory)) s += 4; if (t.backdrop !== 'none') s += 5;
+      if (t.scars !== 'none') s += 1; if (t.vibe === 'scary') s += 2; if (used.has(t.accessory)) s -= 4;
+      if (s > top) { top = s; best = i; }
+    }
+    used.add(G.generatePiece(best, seed, 'any', {}).traits.accessory);
+    return best;
+  }
+
   document.head.appendChild(el('style', null, `
     .gk{position:absolute;inset:0;cursor:none;touch-action:none;overflow:hidden;background:linear-gradient(#0b0f12,#141a14 70%,#0c0d0c);--x:-200px;--y:-200px}
     .gk-city{position:absolute;left:0;right:0;bottom:0;height:62%;pointer-events:none;
@@ -194,8 +209,9 @@
   function start() {
     scene.querySelectorAll('.gk-end, .gk-kin').forEach((n) => n.remove());
     eyes.innerHTML = ''; kins = []; rats = []; found = 0; battery = BATTERY; pt = null; cell = 1; boost = null; boosts = 0;
+    const used = new Set();
     for (let i = 0; i < COUNT; i++) {
-      const index = next++, p = G.generatePiece(index, seed, 'any', { animate: true });
+      const index = richest(next, seed, used), p = G.generatePiece(index, seed, 'any', { animate: true }); next += 24;
       const k = el('div', 'gk-kin'); const img = el('img'); img.alt = ''; img.src = svgUrl(p.svg); k.appendChild(img);
       const ring = el('span', 'ring'); k.appendChild(ring);
       layer.appendChild(k);
