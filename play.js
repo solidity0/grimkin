@@ -257,9 +257,10 @@
   function ramp(P) {
     const r = Math.min(1, caught.size / (COUNT - 1));
     if (!r) return P;
-    // Tier 2 from the 3rd catch on: a sharp step up on the way to the 7 that open the application
-    if (tier === 1 && caught.size >= 2) {
-      const x = Math.min(1, (caught.size - 1) / 5);
+    // Tier 2: the first 5 stay at plain Tier 2 difficulty, then a sharp step up for the 6th and 7th (7 opens the application)
+    if (tier === 1 && caught.size < 5) return P;
+    if (tier === 1) {
+      const x = Math.min(1, (caught.size - 4) / 2);
       P = Object.assign({}, P, {
         flee: P.flee * (1 + 0.4 * x), sneak: P.sneak * (1 + 0.35 * x), hold: P.hold * (1 + 0.25 * x), catchR: P.catchR * (1 - 0.1 * x),
         predict: P.predict + 180 * x, jink: [P.jink[0] * (1 - 0.25 * x), P.jink[1] * (1 - 0.25 * x)], doubleBack: Math.min(0.55, P.doubleBack + 0.15 * x),
