@@ -93,3 +93,6 @@ input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 16px #9dff3
 
 #play h2{text-align:center}
 #play-hint{text-align:justify;text-align-last:left;-webkit-hyphens:auto;hyphens:auto}
+#play-hint .ph{display:block;margin:0 0 .7em}
+#play-hint .ph:last-child{margin-bottom:0}
+#play-hint b{color:var(--accent,#9dff3a)}
