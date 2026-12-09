@@ -102,3 +102,4 @@ input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 16px #9dff3
 #play-hint b{color:var(--accent,#9dff3a)}
 #play-hint{font-size:15px;line-height:1.4}
 @media (max-width:600px){#play-hint{font-size:14px;line-height:1.35}#play h2{margin-bottom:.3em}}
+#play-hint .ph{text-align:justify;text-align-last:left;-webkit-hyphens:none;hyphens:none}
