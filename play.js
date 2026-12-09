@@ -436,6 +436,19 @@
     });
   }
 
+  // card buttons fire as soon as the finger lifts: during the hunt touch-moves are blocked (no page scroll), and a tap that
+  // wobbles a little would otherwise lose its click and need a second tap. The click that follows is swallowed so nothing runs twice
+  let tapped = null;
+  scene.addEventListener('pointerdown', (e) => { tapped = e.target.closest('.gk-end button'); });
+  scene.addEventListener('pointerup', (e) => {
+    const t = e.target.closest('.gk-end button');
+    if (!t || t !== tapped || e.pointerType === 'mouse' || !t.onclick || t.disabled) return;
+    tapped = null; t.dataset.tap = Date.now(); t.onclick(e);
+  });
+  scene.addEventListener('click', (e) => {
+    const t = e.target.closest('.gk-end button');
+    if (t && t.dataset.tap && Date.now() - t.dataset.tap < 800) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
   function end(html) { scene.querySelectorAll('.gk-end').forEach((n) => n.remove()); const b = el('div', 'gk-end', html); scene.appendChild(b); return b; }
   const tierList = (i) => '<ul class="gk-tiers">' + TIERS.map((P, j) => '<li class="' + (j < i ? 'ok' : j === i ? 'on' : '') + '">Tier ' + (j + 1) + ' · ' + P.name + '</li>').join('') + '</ul>';
 
