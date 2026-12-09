@@ -40,6 +40,7 @@
   const coarse = matchMedia('(hover: none) and (pointer: coarse)').matches && !matchMedia('(any-hover: hover)').matches
     && Math.min(screen.width, screen.height) < 900;
   let crew = [], caught = new Set(), tier = 0, kins = [], bats = [], rats = [], pt = null, prevPt = null, bv = { x: 0, y: 0 };
+  let tierMs = 0, lastCatchMs = 0, ease = 0, unlocked = false;
   let playing = false, battery = 0, last = 0, cell = 1, boost = null, boosts = 0, next = 1 + (rnd() % 5000);
   const T = () => TIERS[tier];
   // on the last battery of a tier, spare cells turn up in the dark: at 50% charge and at 20%. Shine on one to grab +25%
@@ -252,6 +253,16 @@
       doubleBack: Math.min(0.6, P.doubleBack + 0.15 * r), predict: P.predict + 150 * r, agility: P.agility * (1 - 0.3 * r),
     });
   }
+  // stuck early in a tier (7s with no catch, within its first 14s): the GRIMKIN get a bit easier for the rest of the tier
+  function eased(P) {
+    if (!ease) return P;
+    const e = ease;
+    return Object.assign({}, P, {
+      flee: P.flee * (1 - 0.14 * e), sneak: P.sneak * (1 - 0.14 * e), hold: P.hold * (1 - 0.1 * e), decay: P.decay * (1 - 0.15 * e),
+      catchR: P.catchR * (1 + 0.07 * e), sense: P.sense * (1 - 0.06 * e), jink: [P.jink[0] * (1 + 0.2 * e), P.jink[1] * (1 + 0.2 * e)],
+      predict: P.predict * (1 - 0.3 * e), doubleBack: P.doubleBack * (1 - 0.3 * e),
+    });
+  }
   function updKin(k, t, dt, P, sc) {
     const size = k.size, cx = k.x + size / 2, cy = k.y + size / 2;
     const d = pt ? Math.hypot(pt.x - cx, pt.y - cy) : 1e9, senseR = R * P.sense;
@@ -319,7 +330,11 @@
     else { bv.x *= 0.8; bv.y *= 0.8; }
     prevPt = pt ? { x: pt.x, y: pt.y } : null;
     if (playing) {
-      const P = ramp(T()), sc = scale();
+      tierMs += dt;
+      if (ease < 2 && tierMs <= 14000 + 50 && tierMs - lastCatchMs >= 7000) {
+        ease++; lastCatchMs = tierMs; toast('They are getting careless. A little easier now.');
+      }
+      const P = eased(ramp(T())), sc = scale();
       battery -= dt;
       for (const k of kins) if (!k.got && playing) updKin(k, t, dt, P, sc);
       if (playing && cell === BATTERIES && !boost && boosts < BOOST_AT.length && battery / P.battery <= BOOST_AT[boosts]) {
@@ -363,11 +378,39 @@
     sfx('squeak', { vol: 0.2 }); sfx('pop', { vol: 0.18 });
     k.got = true; caught.add(k.index); k.ring.remove(); k.el.classList.add('got');
     dark.after(k.el); // caught ones stay lit above the dark
-    hud();
+    lastCatchMs = tierMs;
+    hud(); report();
     const left = kins.filter((x) => !x.got).length;
+    if (tier === 1 && caught.size === 7 && !unlocked && left) { unlocked = true; openApplication(); return; }
     if (left) { toast(left + ' left. The rest are spooked: harder now.'); return; }
     playing = false; pt = null; showPt(null);
     setTimeout(tier < TIERS.length - 1 ? () => startTier(tier + 1) : win, 700);
+  }
+
+  const report = () => { if (WL.progress) WL.progress('Tier ' + (tier + 1) + ' · ' + T().name + ' · ' + caught.size + ' of ' + COUNT + ' caught'); };
+  const pieceOf = (h) => {
+    const still = G.generatePiece(h.index, seed, 'any', { animate: false });
+    return { name: G.characterName(h.index, seed), id: seed + ':' + h.index, svg: h.p.svg, svgStatic: still.svg, traits: h.p.traits };
+  };
+  // Tier 2 with 7 caught: the application opens. Pick one of the caught ones, then keep hunting or go apply
+  function openApplication() {
+    playing = false; pt = null; showPt(null); hud(); sfx('charge', { vol: 0.16 });
+    const b = end('<p class="big">Application unlocked!</p><p class="muted">7 caught in Tier 2. Tap the GRIMKIN that comes home with you. You can apply now or keep hunting.</p><div class="gk-pick"></div>');
+    const pick = b.querySelector('.gk-pick');
+    crew.filter((h) => caught.has(h.index)).forEach((h) => {
+      const btn = el('button'); btn.type = 'button'; btn.setAttribute('aria-label', G.characterName(h.index, seed));
+      const img = el('img'); img.alt = ''; img.src = svgUrl(h.p.svg); btn.appendChild(img);
+      btn.onclick = () => {
+        done(pieceOf(h), { keepPlaying: true }); report();
+        b.querySelector('.muted').textContent = G.characterName(h.index, seed) + ' is yours and your application is open below the game. Your form shows your tier and catches as you go.';
+        pick.remove();
+        const keep = el('button', 'btn primary', 'Keep hunting'); keep.type = 'button'; keep.onclick = () => go(b);
+        const apply = el('button', 'btn', 'Go to my application'); apply.type = 'button';
+        apply.onclick = () => { exitFull(); setTimeout(() => document.getElementById('apply').scrollIntoView({ behavior: 'instant', block: 'start' }), 50); };
+        b.appendChild(keep); b.appendChild(apply);
+      };
+      pick.appendChild(btn);
+    });
   }
 
   function end(html) { scene.querySelectorAll('.gk-end').forEach((n) => n.remove()); const b = el('div', 'gk-end', html); scene.appendChild(b); return b; }
@@ -419,10 +462,7 @@
     crew.forEach((h) => {
       const btn = el('button'); btn.type = 'button'; btn.setAttribute('aria-label', G.characterName(h.index, seed));
       const img = el('img'); img.alt = ''; img.src = svgUrl(h.p.svg); btn.appendChild(img);
-      btn.onclick = () => {
-        const still = G.generatePiece(h.index, seed, 'any', { animate: false });
-        done({ name: G.characterName(h.index, seed), id: seed + ':' + h.index, svg: h.p.svg, svgStatic: still.svg, traits: h.p.traits });
-      };
+      btn.onclick = () => { if (WL.progress) WL.progress('All 3 tiers cleared · 8 of 8 caught in Tier 3'); done(pieceOf(h)); };
       pick.appendChild(btn);
     });
   }
@@ -435,7 +475,7 @@
     tier = i; playing = false; pt = null; showPt(null);
     scene.querySelectorAll('.gk-end, .gk-kin').forEach((n) => n.remove()); eyes.innerHTML = '';
     const P = T(), mine = crew; // every tier is a hunt for all 8
-    caught = new Set();
+    caught = new Set(); tierMs = 0; lastCatchMs = 0; ease = 0;
     battery = P.battery; cell = 1; boost = null; boosts = 0; kins = []; bats = []; rats = [];
     for (const h of mine) {
       const k = el('div', 'gk-kin'); const img = el('img'); img.alt = ''; img.src = svgUrl(h.p.svg); k.appendChild(img);
@@ -453,7 +493,7 @@
       const r = el('span', 'gk-rat', RAT_SVG); eyes.appendChild(r);
       rats.push({ el: r, x: rand(20, W() - 20), y: rand(H() * 0.6, H() - 18), vx: 0, turn: 0, cool: 0 });
     }
-    hud();
+    hud(); if (unlocked) report();
     let html;
     if (i === 0 && !retry) {
       html = '<p class="big">Hunt after dark</p>' + tierList(0) + '<p class="muted">Eight GRIMKIN are loose. Catch all 8 in each of three tiers; every tier they get much harder to catch. Hold your light on each until its ring fills. '
