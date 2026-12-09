@@ -145,11 +145,12 @@
 
   // ---- phones: the hunt fills the screen, with the trackpad fixed underneath it. Drag anywhere on the trackpad to steer the
   // flashlight; it moves the light relative to where it is (like a laptop trackpad) and the light stays where you leave it.
-  const wrap = el('div', 'gk-pad-wrap', '<div class="gk-pad-bar"><button type="button" class="gk-pause">❚❚ Pause</button><span>Drag on the trackpad to aim</span></div>'
-    + '<div class="gk-pad" role="application" aria-label="Trackpad: drag to move the flashlight"><span>Trackpad<br><small>drag anywhere here to move the flashlight</small></span><i></i></div>');
+  // computers: the hunt fills the screen too, aimed with the mouse, with a slim bar underneath for Pause (Esc also pauses)
+  const wrap = el('div', 'gk-pad-wrap', '<div class="gk-pad-bar"><button type="button" class="gk-pause">❚❚ Pause</button><span>'
+    + (coarse ? 'Drag on the trackpad to aim' : 'Move your mouse to aim · Esc to pause') + '</span></div>'
+    + (coarse ? '<div class="gk-pad" role="application" aria-label="Trackpad: drag to move the flashlight"><span>Trackpad<br><small>drag anywhere here to move the flashlight</small></span><i></i></div>' : ''));
   let savedY = 0;
-  if (coarse) {
-    document.head.appendChild(el('style', null, `
+  document.head.appendChild(el('style', null, `
       .gk-pad-wrap{display:none}
       html.gk-full,html.gk-full body{overflow:hidden!important;overscroll-behavior:none;height:100%}
       html.gk-full .panel,html.gk-full main,html.gk-full section{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;transform:none!important;contain:none!important}
@@ -159,9 +160,9 @@
         height:calc(var(--gk-padh) + env(safe-area-inset-bottom));padding:6px max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
         background:#07060b;border-top:1px solid #c04bff44}
       html.gk-full .gk-pad-wrap[hidden]{display:none}
-      :root{--gk-padh:clamp(128px,22svh,170px)}
+      :root{--gk-padh:${coarse ? 'clamp(128px,22svh,170px)' : '46px'}}
       html.gk-full .toast{bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 34px);z-index:1100}
-      .gk-pad-bar{display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;font:600 12px/1 Fredoka,system-ui,sans-serif;color:#bdb3d1}
+      .gk-pad-bar{display:flex;flex:none;align-items:center;justify-content:center;gap:10px;text-align:center;font:600 12px/1 Fredoka,system-ui,sans-serif;color:#bdb3d1}
       .gk-pause{background:#140f1f;color:#e9e3f5;border:1px solid #c04bff66;border-radius:999px;padding:6px 11px;font:600 12px/1 Fredoka,system-ui,sans-serif;cursor:pointer}
       .gk-pad{position:relative;flex:1;min-height:0;border-radius:20px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden;
         background:radial-gradient(circle at 50% 50%,#1d1630,#0d0a16 75%);border:2px solid #c04bff55;box-shadow:inset 0 0 30px #000,0 0 18px #c04bff22}
@@ -174,7 +175,10 @@
       .gk-pad.on i{opacity:1}
       #stage .gk{touch-action:pan-y}
       html.gk-full #stage .gk{touch-action:none}`));
-    stage.after(wrap);
+  stage.after(wrap);
+  wrap.querySelector('.gk-pause').onclick = pause;
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && playing) pause(); });
+  if (coarse) {
     const pad = wrap.querySelector('.gk-pad'), dot = pad.querySelector('i');
     const SPEED = 1.7;
     let grip = null;
@@ -198,10 +202,9 @@
     // belt and braces against the page moving under the trackpad (older iOS ignores touch-action on some elements)
     wrap.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
     scene.addEventListener('touchmove', (e) => { if (document.documentElement.classList.contains('gk-full')) e.preventDefault(); }, { passive: false });
-    wrap.querySelector('.gk-pause').onclick = pause;
   }
   function enterFull() {
-    if (!coarse || document.documentElement.classList.contains('gk-full')) return;
+    if (document.documentElement.classList.contains('gk-full')) return;
     savedY = scrollY; document.documentElement.classList.add('gk-full'); wrap.hidden = false;
   }
   function exitFull() {
