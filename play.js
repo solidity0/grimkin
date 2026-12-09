@@ -11,23 +11,23 @@
 (function () {
   const G = window.ChibiGen, { stage, el, svgUrl, done, rnd, toast } = WL;
   const seed = rnd() % 1000000;
-  const R = 66, COUNT = 8, BATS = 14, BATTERIES = 3, SWAP = 8000;
+  const R = 66, COUNT = 8, BATS = 13, BATTERIES = 3, SWAP = 8000;
   const rand = (a, b) => a + Math.random() * (b - a);
   // ---- the three tiers. Speeds are px per ms on a ~480px scene (scaled to the scene's size), times in ms.
   const TIERS = [
-    { name: 'Easy', n: 8, battery: 65000, rats: 3, hit: 1500,
+    { name: 'Easy', n: 8, battery: 65000, rats: 2, hit: 1500,
       hold: 1000, decay: 0.35, catchR: 0.8, sense: 2.0,
       style: 'line', wander: 0.05, turn: [1600, 3200], freeze: 0.3,
       sneak: 0.08, flee: 0.18, jink: [800, 1300], jinkAmt: 0.3, doubleBack: 0, predict: 0, agility: 200, edge: 0,
       stamina: 0, rest: 0, restMul: 1,
       blurb: 'They wander slowly in straight lines and run straight away from the light. Your beam is forgiving.' },
-    { name: 'Hard', n: 8, battery: 70000, rats: 5, hit: 2500,
+    { name: 'Hard', n: 8, battery: 70000, rats: 4, hit: 2500,
       hold: 1400, decay: 0.8, catchR: 0.66, sense: 2.7,
       style: 'curve', wander: 0.085, turn: [900, 1800], freeze: 0.2,
       sneak: 0.16, flee: 0.34, jink: [280, 560], jinkAmt: 0.9, doubleBack: 0.3, predict: 250, agility: 100, edge: 0.4,
       stamina: 1700, rest: 650, restMul: 0.4,
       blurb: 'Faster and twistier. They sidestep your sweep, double back past the beam and freeze in the dark. The ring drains quicker if you slip, but they tire after a long run.' },
-    { name: 'Difficult', n: 8, battery: 80000, rats: 7, hit: 3000,
+    { name: 'Difficult', n: 8, battery: 80000, rats: 6, hit: 3000,
       hold: 1600, decay: 1.0, catchR: 0.58, sense: 3.3,
       style: 'dart', wander: 0.11, turn: [250, 600], freeze: 0.05,
       sneak: 0.24, flee: 0.46, jink: [160, 360], jinkAmt: 1.05, doubleBack: 0.45, predict: 450, agility: 55, edge: 0.85,
