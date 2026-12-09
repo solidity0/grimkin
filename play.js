@@ -88,6 +88,54 @@
   ['pointerup', 'pointercancel'].forEach((ev) => scene.addEventListener(ev, (e) => { if (e.pointerType !== 'mouse') { pt = null; scene.style.setProperty('--x', '-200px'); } }));
 
   const W = () => scene.clientWidth, H = () => scene.clientHeight;
+
+  // ---- phones: a trackpad under the game. Drag on it to steer the flashlight, so your finger never covers the beam.
+  // It moves the light relative to where it is (like a laptop trackpad), and the light stays where you leave it.
+  if (matchMedia('(pointer:coarse)').matches) {
+    document.head.appendChild(el('style', null, `
+      .gk-pad-wrap{margin-top:12px}
+      .gk-pad{position:relative;height:150px;border-radius:22px;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;
+        background:radial-gradient(circle at 50% 50%,#1d1630,#0d0a16 75%);border:2px solid #c04bff55;box-shadow:inset 0 0 30px #000,0 0 18px #c04bff22}
+      .gk-pad::before{content:'';position:absolute;inset:12px;border-radius:14px;background-image:radial-gradient(#ffffff14 1px,transparent 1.5px);background-size:16px 16px}
+      .gk-pad.on{border-color:#9dff3a99;box-shadow:inset 0 0 30px #000,0 0 22px #9dff3a44}
+      .gk-pad span{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font:600 14px/1.3 Fredoka,system-ui,sans-serif;color:#bdb3d1;pointer-events:none;transition:opacity .2s}
+      .gk-pad.on span{opacity:0}
+      .gk-pad i{position:absolute;left:0;top:0;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;pointer-events:none;opacity:0;
+        background:radial-gradient(circle,#fffbe0cc,#fff6b044 45%,transparent 70%);transition:opacity .15s}
+      .gk-pad.on i{opacity:1}
+      .gk-pad-mode{display:flex;justify-content:flex-end;margin-top:6px}
+      .gk-pad-mode button{background:none;border:0;color:#bdb3d1;font:600 13px Fredoka,sans-serif;text-decoration:underline;cursor:pointer;padding:4px}
+      #stage.gk-padded{height:min(62svh,520px);min-height:300px}`));
+    const wrap = el('div', 'gk-pad-wrap', '<div class="gk-pad" role="application" aria-label="Trackpad: drag to move the flashlight"><span>Trackpad · drag here to move the flashlight</span><i></i></div>'
+      + '<div class="gk-pad-mode"><button type="button">Hide trackpad</button></div>');
+    stage.after(wrap); stage.classList.add('gk-padded');
+    const pad = wrap.querySelector('.gk-pad'), dot = pad.querySelector('i'), toggle = wrap.querySelector('button');
+    const SPEED = 1.7;
+    let last0 = null;
+    const clampPt = (x, y) => ({ x: Math.max(0, Math.min(W(), x)), y: Math.max(0, Math.min(H(), y)) });
+    const show = (q) => { scene.style.setProperty('--x', q.x + 'px'); scene.style.setProperty('--y', q.y + 'px'); };
+    pad.addEventListener('pointerdown', (e) => {
+      if (WL.locked) return;
+      e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (err) { /* keep going without capture */ }
+      last0 = { x: e.clientX, y: e.clientY }; pad.classList.add('on');
+      if (!pt) { pt = { x: W() / 2, y: H() / 2 }; show(pt); }
+      const r = pad.getBoundingClientRect(); dot.style.transform = `translate(${e.clientX - r.left}px,${e.clientY - r.top}px)`;
+    });
+    pad.addEventListener('pointermove', (e) => {
+      if (!last0) return;
+      e.preventDefault();
+      const dx = e.clientX - last0.x, dy = e.clientY - last0.y; last0 = { x: e.clientX, y: e.clientY };
+      pt = clampPt((pt ? pt.x : W() / 2) + dx * SPEED, (pt ? pt.y : H() / 2) + dy * SPEED); show(pt);
+      const r = pad.getBoundingClientRect(); dot.style.transform = `translate(${e.clientX - r.left}px,${e.clientY - r.top}px)`;
+    });
+    ['pointerup', 'pointercancel'].forEach((ev) => pad.addEventListener(ev, () => { last0 = null; pad.classList.remove('on'); }));
+    toggle.onclick = () => {
+      const hide = !pad.hidden; pad.hidden = hide; stage.classList.toggle('gk-padded', !hide);
+      toggle.textContent = hide ? 'Show trackpad' : 'Hide trackpad';
+    };
+    // lifting a finger off the game itself would switch the light off; with the trackpad the light should stay put
+    scene.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse' && !pad.hidden) e.stopImmediatePropagation(); }, true);
+  }
   const spot = (m) => ({ x: m + Math.random() * (W() - 2 * m), y: 50 + m * 0.5 + Math.random() * (H() - 90 - m * 1.5) });
 
   function hud() {
