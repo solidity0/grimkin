@@ -49,3 +49,8 @@ input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 16px #9dff3
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,210px));justify-content:center;gap:10px}
 .steps li{width:100%;box-sizing:border-box;margin:0;white-space:nowrap}
 @media(max-width:780px){.steps{grid-template-columns:minmax(0,300px)}}
+/* result card: a flickering neon sign hung over the portrait */
+#pass .pass-card{padding-top:18px}
+#pass .pass-tag{left:50%;top:0;transform:translateX(-50%) rotate(-2deg);padding:8px 16px;font:400 22px/1 Creepster,cursive;letter-spacing:.06em;color:#e6ffc8;
+  border:2px solid var(--accent);border-radius:10px;background:#0c0716;text-shadow:0 0 6px var(--accent),0 0 14px var(--accent);box-shadow:0 0 14px var(--accent),inset 0 0 10px #9dff3a44;animation:neon 4s infinite}
+@keyframes neon{0%,18%,22%,60%,100%{opacity:1}20%,61%{opacity:.45}}
