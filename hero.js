@@ -18,9 +18,12 @@
     return best;
   }
   const used = new Set();
-  const n = innerWidth < 560 ? 3 : 4;
+  const n = innerWidth < 560 ? 3 : 4, items = [];
   for (let i = 0; i < n; i++) {
     const p = G.generatePiece(richest(3 + i * 24, seed, used), seed, 'any', { animate: true });
+    let nm = ''; try { nm = G.characterName(p.index, seed); } catch (e) { /* no names */ }
+    items.push({ name: nm || 'GRIMKIN #' + p.index, sub: nm ? 'GRIMKIN #' + p.index : '', svg: p.svg, traits: p.traits, rarity: p.rarity });
     const d = WL.el('div'); const img = WL.el('img'); img.alt = ''; img.src = WL.svgUrl(p.svg); d.appendChild(img); crew.appendChild(d);
+    WL.tappable(d, () => [items, i]);
   }
 })();
