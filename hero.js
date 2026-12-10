@@ -17,6 +17,10 @@
     used.add(G.generatePiece(best, seed, 'any', {}).traits.accessory);
     return best;
   }
+  WL.gen = G;
+  WL.pool = (n) => Array.from({ length: n }, () => { const idx = 1 + (WL.rnd() % 4000), p = G.generatePiece(idx, seed, 'any', { animate: true }), still = G.generatePiece(idx, seed, 'any', {});
+    let nm = ''; try { nm = G.characterName(idx, seed); } catch (e) { /* no names */ }
+    return { name: nm || 'GRIMKIN #' + idx, sub: 'GRIMKIN #' + idx, id: seed + ':' + idx, svg: p.svg, svgStatic: still.svg, traits: p.traits, rarity: p.rarity }; });
   const used = new Set();
   const n = innerWidth < 560 ? 3 : 4, items = [];
   for (let i = 0; i < n; i++) {
