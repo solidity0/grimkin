@@ -434,7 +434,7 @@
         pick.remove();
         const keep = el('button', 'btn primary', 'Keep hunting'); keep.type = 'button'; keep.onclick = () => go(b);
         const apply = el('button', 'btn', 'Go to my application'); apply.type = 'button';
-        apply.onclick = () => { exitFull(); setTimeout(() => document.getElementById('apply').scrollIntoView({ behavior: 'instant', block: 'start' }), 50); };
+        apply.onclick = () => { exitFull(); setTimeout(() => (document.getElementById('tasks') || document.getElementById('apply')).scrollIntoView({ behavior: 'instant', block: 'start' }), 50); };
         b.appendChild(keep); b.appendChild(apply);
       };
       pick.appendChild(btn);
