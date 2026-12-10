@@ -103,3 +103,11 @@ input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 16px #9dff3
 #play-hint{font-size:15px;line-height:1.4}
 @media (max-width:600px){#play-hint{font-size:14px;line-height:1.35}#play h2{margin-bottom:.3em}}
 #play-hint .ph{text-align:justify;text-align-last:left;-webkit-hyphens:none;hyphens:none}
+
+/* phones: logo and buttons share the bar without overlapping */
+@media (max-width:560px){
+  .top{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px}
+  .brand{font-size:22px}
+  .dc-top{font-size:15px;letter-spacing:.03em;padding:6px 10px 6px 8px;min-width:0}
+  .dc-top svg{width:15px;height:15px}
+}
