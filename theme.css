@@ -111,3 +111,4 @@ input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 16px #9dff3
   .dc-top{font-size:15px;letter-spacing:.03em;padding:6px 10px 6px 8px;min-width:0}
   .dc-top svg{width:15px;height:15px}
 }
+.toast{border-radius:16px;padding:10px 18px}
