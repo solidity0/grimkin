@@ -1157,7 +1157,8 @@ function drawMoon(bgHex, index, seed) {
   if (_cute) return '';
   const r = mulberry32((seed ?? 0) * 7919 + index * 37 + 5);
   if (r() < 0.3) return '';
-  const left = r() < 0.5, x = left ? 76 : 324, y = 50 + r() * 10;
+  // centre 44 from the side edge and 44 from the top of the visible crop (x 32-368, y 12-348), so it sits evenly in the corner
+  const left = r() < 0.5, x = left ? 76 : 324, y = (r(), 56);
   const blood = bgHex.toLowerCase() === '#8f0014';
   const c = blood ? '#ff4a3a' : '#f0ead0';
   let s = circle(x, y, 38, c, { stroke: false, opacity: 0.07 }) + circle(x, y, 28, c, { stroke: false, opacity: 0.12 }) +
